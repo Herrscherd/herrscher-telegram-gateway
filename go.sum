@@ -1,9 +1,9 @@
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/Herrscherd/herrscher-contracts v0.50.0 h1:IspGgA/VTn/e2sN2/wMdEzhtMe5F388mWc8z+8Ys1SM=
-github.com/Herrscherd/herrscher-contracts v0.50.0/go.mod h1:Z7ojTtacee1QspyJdMfsTedseexAGBD7YZaTygQbK8U=
-github.com/Herrscherd/tgctl v0.1.0 h1:9S6A1WEt/67MhZvmrvDwvkGspg3FnTDStK3M/AUXVSQ=
-github.com/Herrscherd/tgctl v0.1.0/go.mod h1:4712YOXRATYRC76sPz0QBp2u/5M5hCq9hE4kwZK9qRo=
+github.com/Herrscherd/herrscher-contracts v0.53.1-0.20261130233014-eb5d848a0c42 h1:pZ0cDxif+ck9O6/Szhon/kPTidQtBaVghp3UQ6t8hUQ=
+github.com/Herrscherd/herrscher-contracts v0.53.1-0.20261130233014-eb5d848a0c42/go.mod h1:Z7ojTtacee1QspyJdMfsTedseexAGBD7YZaTygQbK8U=
+github.com/Herrscherd/tgctl v0.1.1-0.20261130220953-8fa231563702 h1:Y7mYnzzMELbYuqWzCGSCOvfFg1DfwjAkCdd88t8eCws=
+github.com/Herrscherd/tgctl v0.1.1-0.20261130220953-8fa231563702/go.mod h1:4712YOXRATYRC76sPz0QBp2u/5M5hCq9hE4kwZK9qRo=
 github.com/nicksnyder/go-i18n/v2 v2.7.0 h1:oiVQUmuCeNggvm/fUVb6/R0aP82BDVphZnmVHwut+J0=
 github.com/nicksnyder/go-i18n/v2 v2.7.0/go.mod h1:ZMYiWg8ndQSGNk4zbzbyJjrrVjQjuQ8pERFrnBik+c8=
 go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=

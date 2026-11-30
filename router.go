@@ -74,7 +74,7 @@ func (r *router) onUpdate(ctx context.Context, from origin, next tgctl.Update) {
 func (r *router) accepts(from origin, next tgctl.Update) bool {
 	switch {
 	case next.Message != nil:
-		return !r.voices.authoredByOwn(next.Message) && r.set.admits(next.Message)
+		return !r.voices.authoredByOwn(next.Message) && !carriesOperatorPost(next.Message) && r.set.admits(next.Message)
 	case next.CallbackQuery != nil:
 		return from.house() && next.CallbackQuery.Message != nil
 	case next.StoppedMessageGeneration != nil:
