@@ -29,6 +29,7 @@ const (
 	lostKey        = "telegram.undelivered"
 	stopNoneKey    = "telegram.stop.none"
 	stopSentKey    = "telegram.stop.sent"
+	forwardKey     = "telegram.forward.refused"
 	notReadyKey    = "telegram.control.unavailable"
 	fileRefusedKey = "telegram.file.refused"
 	albumWindow    = time.Second
@@ -101,6 +102,10 @@ type heldAlbum struct {
 func albumKey(from origin, conv chatRef) string { return from.agent + "|" + conv.String() }
 
 func (r *router) onMessage(ctx context.Context, from origin, msg *tgctl.Message) {
+	if forwardsOperatorPost(msg) {
+		r.post(ctx, address{chatRef: conversationOf(msg)}, r.msgs.say(forwardKey, nil))
+		return
+	}
 	key := albumKey(from, conversationOf(msg))
 	r.mu.Lock()
 	held, holding := r.albums[key]

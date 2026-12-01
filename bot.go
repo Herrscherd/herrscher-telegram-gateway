@@ -16,6 +16,7 @@ type bot interface {
 	EditMessageReplyMarkup(ctx context.Context, edit tgctl.EditMessageReplyMarkup) error
 	SendMessageDraft(ctx context.Context, draft tgctl.MessageDraft) error
 	SetMessageReaction(ctx context.Context, chatID, messageID int64, emoji string) error
+	DeleteMessage(ctx context.Context, chatID, messageID int64) error
 	AnswerCallbackQuery(ctx context.Context, answer tgctl.CallbackAnswer) error
 	GetFile(ctx context.Context, fileID string) (tgctl.File, error)
 	Download(ctx context.Context, filePath string, limit int64, dst io.Writer) error

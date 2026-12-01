@@ -100,6 +100,11 @@
     "other": "Aucune session ne tourne dans cette conversation."
   },
   {
+    "id": "telegram.forward.refused",
+    "description": "Answer to a forward of a message meant for the operator alone, which no session receives",
+    "other": "Ce transfert porte un message qui t'est réservé, comme un lien de connexion : il n'a pas été transmis à la session."
+  },
+  {
     "id": "telegram.stop.sent",
     "description": "Answer to /stop when the turn is being stopped",
     "other": "Arrêt du tour en cours."
