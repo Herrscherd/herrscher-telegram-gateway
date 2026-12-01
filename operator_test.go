@@ -44,23 +44,46 @@ func TestAReplyToAnOperatorPostCarriesOnlyWhatTheOperatorWrote(t *testing.T) {
 	}
 }
 
-func TestAForwardedOperatorPostNeverReachesASession(t *testing.T) {
+func TestAForwardedOperatorPostNeverReachesASessionAndItsSenderIsTold(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
 	gateway := startGateway(t, fake, ctrl, nil)
 	posted := postForOperator(t, gateway, fake)
 
-	fake.push(privateText(1, 10, testOwner, posted.Text), privateText(2, 11, testOwner, "after"))
+	forward := privateText(1, 10, testOwner, posted.Text)
+	forward.Message.ForwardOrigin = &tgctl.Origin{Type: "user", Date: 1700000000}
+	fake.push(forward, privateText(2, 11, testOwner, "after"))
 
 	ctrl.waitFor(t, "the next message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) > 0 })
-	for _, in := range ctrl.submitted["tg-42"] {
-		if strings.Contains(in.Text, "SECRETSTATE") {
-			t.Fatalf("a forward of the operator post reached the session: %q", in.Text)
-		}
-	}
 	if got := ctrl.submitted["tg-42"]; len(got) != 1 || got[0].Text != "after" {
 		t.Fatalf("session got %+v, want only the message after the forward", got)
+	}
+	told := false
+	for _, call := range fake.callsTo("sendMessage")[1:] {
+		out := decodeCall[tgctl.OutgoingMessage](t, call)
+		if strings.Contains(out.Text, "SECRETSTATE") {
+			t.Fatalf("the refusal repeated the link: %q", out.Text)
+		}
+		told = told || (out.ChatID == testOwner && strings.Contains(out.Text, "not delivered"))
+	}
+	if !told {
+		t.Fatal("the sender of the forward was not told it was not delivered")
+	}
+}
+
+func TestATypedMessageQuotingTheMarkStillReachesTheSession(t *testing.T) {
+	fake := newFakeTelegram(t)
+	ctrl := newFakeControl()
+	ctrl.live("tg-42", "42")
+	startGateway(t, fake, ctrl, nil)
+
+	typed := "why does it say " + strings.TrimSuffix(operatorOnlyMark, "\n") + "?"
+	fake.push(privateText(1, 10, testOwner, typed))
+
+	ctrl.waitFor(t, "the typed message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
+	if got := ctrl.submitted["tg-42"][0].Text; got != typed {
+		t.Fatalf("turn = %q, want the typed message as it is", got)
 	}
 }
 

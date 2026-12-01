@@ -19,9 +19,9 @@ var _ contracts.OperatorPoster = (*Gateway)(nil)
 
 // PostForOperator posts text into conv for the operator alone. The gateway
 // never reads a message back, nor quotes the message a reply answers, so a
-// post reaches no turn by itself; every part also starts with a mark, and an
-// incoming message that carries it, such as a forward of the post, is never
-// delivered to a session. The id it returns names every part, for
+// post reaches no turn by itself; every part also starts with a mark, and a
+// forward that carries it is never delivered to a session: its sender is told
+// so instead. The id it returns names every part, for
 // WithdrawForOperator. It satisfies contracts.OperatorPoster.
 func (g *Gateway) PostForOperator(ctx context.Context, conv contracts.Conversation, text string) (contracts.MessageID, error) {
 	ref, err := parseAddress(conv.ID)
@@ -66,7 +66,7 @@ func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conver
 	return failed
 }
 
-func carriesOperatorPost(msg *tgctl.Message) bool {
+func forwardsOperatorPost(msg *tgctl.Message) bool {
 	text, _ := textOf(msg)
-	return strings.Contains(text, strings.TrimSuffix(operatorOnlyMark, "\n"))
+	return msg.ForwardOrigin != nil && strings.Contains(text, strings.TrimSuffix(operatorOnlyMark, "\n"))
 }
