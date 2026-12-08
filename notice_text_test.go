@@ -18,7 +18,7 @@ func TestNoticeTextInEachLanguage(t *testing.T) {
 		{contracts.Notice{Code: contracts.CodeUnknownAgent, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "unknown agent: x", "agent inconnu : x"},
 		{contracts.Notice{Code: contracts.CodeSessionCreated, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "session x created", "session « x » créée"},
 		{contracts.Notice{Code: contracts.CodeSessionClosed, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "session x closed", "session « x » fermée"},
-		{contracts.Notice{Code: contracts.CodeNodeMerged}, "this node is folded into an umbrella; restore it with force to detach it", "ce nœud est replié dans un regroupement ; pour le détacher, restaure-le en forçant l'opération"},
+		{contracts.Notice{Code: contracts.CodeNodeMerged}, "this node is folded into an umbrella; restore it with force to detach it", "ce nœud est replié dans un regroupement ; pour le détacher, restaurez-le en forçant l'opération"},
 		{contracts.Notice{Code: contracts.CodeCompactNoThread}, "context compaction unavailable: no turn has run yet, so there is nothing to compact", "compaction du contexte indisponible : aucun tour n'a encore été joué, il n'y a rien à compacter"},
 		{contracts.Notice{Code: contracts.CodeCompactTimeoutInvalid}, "context compaction unavailable: the compaction timeout must be a positive duration", "compaction du contexte indisponible : le délai de compaction doit être une durée positive"},
 		{contracts.Notice{Code: contracts.CodeHealthSignedInAs, Args: []contracts.Arg{contracts.Text("Name", "bot")}}, "signed in as bot", "connecté en tant que bot"},
