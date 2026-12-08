@@ -134,10 +134,14 @@ func unknownNoticeText(notice contracts.Notice) string {
 func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) formatted {
 	text, err := m.notice(lang, notice)
 	if err != nil {
-		m.log.Warn("notice not rendered", "code", notice.Code.Key(), "err", err)
-		return m.unexpected(lang, err.Error())
+		return m.renderFailed(lang, notice, err)
 	}
 	return text
+}
+
+func (m messages) renderFailed(lang i18n.Language, notice contracts.Notice, err error) formatted {
+	m.log.Warn("notice not rendered", "code", notice.Code.Key(), "err", err)
+	return m.unexpected(lang, "")
 }
 
 func (m messages) unexpected(lang i18n.Language, detail string) formatted {

@@ -442,7 +442,7 @@ func (g *Gateway) Notify(ctx context.Context, conv contracts.Conversation, lang 
 	resolved := g.msgs.resolve(lang)
 	text, renderErr := g.msgs.notice(resolved, notice)
 	if renderErr != nil {
-		text = g.msgs.unexpected(resolved, renderErr.Error())
+		text = g.msgs.renderFailed(resolved, notice, renderErr)
 	}
 	sent, err := g.send(ctx, conv, 0, text)
 	if err != nil {
