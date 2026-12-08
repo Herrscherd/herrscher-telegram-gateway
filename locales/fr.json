@@ -506,6 +506,21 @@
     "other": "herrscher : le registre des messages pour l'opérateur du connecteur {{.Family}} est illisible, sa connexion est donc refusée tant qu'il n'est pas vérifié. Rien n'a été réparé : vérifiez ses conversations, puis supprimez seulement l'entrée sans jeton."
   },
   {
+    "id": "telegram.notice.connector.notice",
+    "description": "Un connecteur a écrit un message pour l'opérateur, Text est ce message dans la langue de l'opérateur, affiché tel quel",
+    "other": "{{.Text}}"
+  },
+  {
+    "id": "telegram.notice.selftools.connector_withdraw_stuck",
+    "description": "Un rappel d'une instance d'une famille de connecteurs n'a pas pu être retiré après plusieurs refus, il reste donc visible, Family nomme la famille et Instance l'instance",
+    "other": "herrscher : le rappel de l'instance {{.Instance}} du connecteur {{.Family}} n'a pas pu être retiré après plusieurs refus ; il reste visible et n'est pas reposté."
+  },
+  {
+    "id": "telegram.notice.selftools.ledger_post_undrawn",
+    "description": "Un message pour l'opérateur d'une famille de connecteurs n'a pas pu être retiré après des refus répétés, et le registre ne le suit plus, Family nomme la famille",
+    "other": "herrscher : un message pour l'opérateur du connecteur {{.Family}} n'a pas pu être retiré après des refus répétés ; le registre ne le suit plus."
+  },
+  {
     "id": "telegram.notice.selftools.connector_add_requested",
     "description": "The session asks the operator to connect an instance of a connector family, Command connects it from a terminal on the daemon's machine",
     "other": "herrscher : la session vous demande de brancher {{.Kind}} comme {{.Family}} {{.Instance}}. Il faut un secret que vous seul tapez, alors lancez ceci dans un terminal de la machine du démon :\n```\n{{.Command}}\n```"
