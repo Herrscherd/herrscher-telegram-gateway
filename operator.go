@@ -18,12 +18,7 @@ const (
 
 var _ contracts.OperatorPoster = (*Gateway)(nil)
 
-// PostNoticeForOperator posts notice, rendered in lang, into conv for the
-// operator alone. The gateway never reads a message back, nor quotes the
-// message a reply answers, so a post reaches no turn by itself; every part also
-// starts with a mark, and a forward that carries it is never delivered to a
-// session: its sender is told so instead. The id it returns names every part,
-// for WithdrawForOperator. It satisfies contracts.OperatorPoster.
+// PostNoticeForOperator posts notice in lang into conv for the operator alone, every part marked so it reaches no session.
 func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
 	ref, err := parseAddress(conv.ID)
 	if err != nil {
@@ -46,8 +41,7 @@ func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conv
 	return contracts.MessageID(strings.Join(sent, operatorPartSeparator)), nil
 }
 
-// WithdrawForOperator deletes every part of a post PostNoticeForOperator made, with
-// the bot that sent it. It satisfies contracts.OperatorPoster.
+// WithdrawForOperator deletes every part of a post made by PostNoticeForOperator, with the bot that sent it.
 func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conversation, msg contracts.MessageID) error {
 	ref, err := parseAddress(conv.ID)
 	if err != nil {

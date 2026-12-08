@@ -11,19 +11,18 @@ import (
 
 const secretLink = "http://127.0.0.1:53682/auth?state=SECRETSTATE"
 
-func signInNotice(note string) contracts.Notice {
+func signInNotice(instance string) contracts.Notice {
 	return contracts.Notice{Code: contracts.CodeConnectorSignIn, Args: []contracts.Arg{
 		contracts.Text("Family", "mail"),
-		contracts.Text("Instance", "box"),
+		contracts.Text("Instance", instance),
 		contracts.Text("Kind", "typed"),
 		contracts.Text("Link", secretLink),
-		contracts.Text("Note", note),
 	}}
 }
 
 func postForOperator(t *testing.T, gateway *Gateway, fake *fakeTelegram) tgctl.Message {
 	t.Helper()
-	_, err := gateway.PostNoticeForOperator(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42"}, i18n.English, signInNotice("to sign in"))
+	_, err := gateway.PostNoticeForOperator(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42"}, i18n.English, signInNotice("box"))
 	if err != nil {
 		t.Fatalf("PostNoticeForOperator: %v", err)
 	}

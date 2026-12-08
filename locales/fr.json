@@ -416,8 +416,8 @@
     "id": "telegram.notice.turn.token_ceiling"
   },
   {
-    "description": "Une session a demandé de connecter une instance, et l'opérateur doit se connecter au lien ; Note est le texte du connecteur",
-    "other": "herrscher : la session demande de brancher {{.Kind}} comme {{.Family}} {{.Instance}}, et tu l'as permis. {{.Note}} Puis connecte-toi sur {{.Link}}. La session ne voit ni ce lien ni le jeton.",
+    "description": "Une session a demandé de connecter une instance, et l'opérateur doit se connecter au lien",
+    "other": "herrscher : la session demande de brancher {{.Kind}} comme {{.Family}} {{.Instance}}, et tu l'as permis. Puis connecte-toi sur {{.Link}}. La session ne voit ni ce lien ni le jeton.",
     "id": "telegram.notice.connector.sign_in"
   },
   {
@@ -493,7 +493,7 @@
   {
     "id": "telegram.notice.selftools.env_requested",
     "description": "The session asks the operator to set a key in the settings file of the daemon, Key is the key and Reason the session's explanation",
-    "other": "herrscher : la session vous demande de régler {{.Key}} dans le fichier de réglages du démon. Lancez `herrscher env set --key {{.Key}} --value …` dans un terminal, puis `herrscher service restart`. {{.Reason}}"
+    "other": "herrscher : la session te demande de régler {{.Key}} dans le fichier de réglages du démon. Lance `herrscher env set --key {{.Key}} --value …` dans un terminal, puis `herrscher service restart`. {{.Reason}}"
   },
   {
     "id": "telegram.notice.selftools.link_unrecorded",
@@ -513,7 +513,7 @@
   {
     "id": "telegram.notice.selftools.restart_resumed",
     "description": "The daemon is back after a restart the operator asked for, the session carries on with its task",
-    "other": "herrscher : le démon est revenu après la relance que vous avez demandée. Reprenez la tâche en cours."
+    "other": "herrscher : le démon est revenu après la relance que tu as demandée. Reprends la tâche en cours."
   },
   {
     "id": "telegram.notice.session.banner.worktree",
@@ -553,17 +553,17 @@
   {
     "id": "telegram.notice.session.mcp_profile.kept_none",
     "description": "Notice of a new session or of its MCP profile, rendered in the channel: tells that the profile of the session's role loads no MCP server and which it leaves out",
-    "other": "Profil du rôle {{.Role}} : chargés aucun, écartés {{.Dropped}}."
+    "other": "Profil du rôle {{.Role}} : aucun chargé, écartés {{.Dropped}}."
   },
   {
     "id": "telegram.notice.session.mcp_profile.dropped_none",
     "description": "Notice of a new session or of its MCP profile, rendered in the channel: tells which MCP servers the profile of the session's role loads and that it leaves none out",
-    "other": "Profil du rôle {{.Role}} : chargés {{.Kept}}, écartés aucun."
+    "other": "Profil du rôle {{.Role}} : chargés {{.Kept}}, aucun écarté."
   },
   {
     "id": "telegram.notice.session.mcp_profile.none",
     "description": "Notice of a new session or of its MCP profile, rendered in the channel: tells that the profile of the session's role loads and leaves out no MCP server",
-    "other": "Profil du rôle {{.Role}} : chargés aucun, écartés aucun."
+    "other": "Profil du rôle {{.Role}} : aucun chargé, aucun écarté."
   },
   {
     "id": "telegram.notice.session.base_ignored",
