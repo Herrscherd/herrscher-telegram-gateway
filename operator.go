@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 	"github.com/Herrscherd/tgctl"
 )
 
@@ -17,21 +18,25 @@ const (
 
 var _ contracts.OperatorPoster = (*Gateway)(nil)
 
-// PostForOperator posts text into conv for the operator alone. The gateway
-// never reads a message back, nor quotes the message a reply answers, so a
-// post reaches no turn by itself; every part also starts with a mark, and a
-// forward that carries it is never delivered to a session: its sender is told
-// so instead. The id it returns names every part, for
-// WithdrawForOperator. It satisfies contracts.OperatorPoster.
-func (g *Gateway) PostForOperator(ctx context.Context, conv contracts.Conversation, text string) (contracts.MessageID, error) {
+// PostNoticeForOperator posts notice, rendered in lang, into conv for the
+// operator alone. The gateway never reads a message back, nor quotes the
+// message a reply answers, so a post reaches no turn by itself; every part also
+// starts with a mark, and a forward that carries it is never delivered to a
+// session: its sender is told so instead. The id it returns names every part,
+// for WithdrawForOperator. It satisfies contracts.OperatorPoster.
+func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
 	ref, err := parseAddress(conv.ID)
+	if err != nil {
+		return "", err
+	}
+	body, err := g.msgs.notice(g.msgs.resolve(lang), notice)
 	if err != nil {
 		return "", err
 	}
 	speak := g.voices.speakerAt(ref)
 	mark := plain(operatorOnlyMark)
 	var sent []string
-	for _, part := range formatMarkdown(text).split(speak.budget() - mark.units()) {
+	for _, part := range body.split(speak.budget() - mark.units()) {
 		posted, sendErr := speak.api.SendMessage(ctx, speak.message(ref, 0, part.prepend(mark)))
 		if sendErr != nil {
 			return contracts.MessageID(strings.Join(sent, operatorPartSeparator)), fmt.Errorf("telegram operator post: %w", sendErr)
@@ -41,7 +46,7 @@ func (g *Gateway) PostForOperator(ctx context.Context, conv contracts.Conversati
 	return contracts.MessageID(strings.Join(sent, operatorPartSeparator)), nil
 }
 
-// WithdrawForOperator deletes every part of a post PostForOperator made, with
+// WithdrawForOperator deletes every part of a post PostNoticeForOperator made, with
 // the bot that sent it. It satisfies contracts.OperatorPoster.
 func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conversation, msg contracts.MessageID) error {
 	ref, err := parseAddress(conv.ID)

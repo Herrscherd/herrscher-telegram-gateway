@@ -230,7 +230,10 @@ untrusted.
 ## Texts
 
 Every text the gateway writes comes from its catalog, in English and French,
-following `HERRSCHER_LANG`. A notice is rendered in the recipient's language.
+following `HERRSCHER_LANG`. A notice is rendered in the recipient's language
+from the gateway's own catalog, under `telegram.notice.<code>` where `<code>` is
+the key of the notice code. A code the gateway does not know is posted as its
+key followed by its arguments, so it stays readable.
 
 ## Development
 

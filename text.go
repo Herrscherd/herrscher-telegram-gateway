@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"os"
 	"path"
+	"slices"
+	"strings"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
@@ -23,6 +25,7 @@ const (
 	detailMaxRunes      = 3000
 	unexpectedKey       = "telegram.notice.unexpected"
 	noDetailKey         = "telegram.notice.no_detail"
+	noticeKeyPrefix     = "telegram.notice."
 )
 
 var errUndeclaredKey = errors.New("undeclared message key")
@@ -41,10 +44,9 @@ func (localeRoot) Open(name string) (fs.File, error) {
 }
 
 type messages struct {
-	catalog  *i18n.Catalog
-	renderer *contracts.Renderer
-	lang     i18n.Language
-	log      *slog.Logger
+	catalog *i18n.Catalog
+	lang    i18n.Language
+	log     *slog.Logger
 }
 
 func newMessages(lang i18n.Language, log *slog.Logger) (messages, error) {
@@ -52,7 +54,7 @@ func newMessages(lang i18n.Language, log *slog.Logger) (messages, error) {
 	if err != nil {
 		return messages{}, fmt.Errorf("telegram gateway: message catalog: %w", err)
 	}
-	return messages{catalog: catalog, renderer: contracts.NewRenderer(), lang: lang, log: log}, nil
+	return messages{catalog: catalog, lang: lang, log: log}, nil
 }
 
 func operatorLanguage(raw string, log *slog.Logger) i18n.Language {
@@ -99,11 +101,34 @@ func (m messages) notice(lang i18n.Language, notice contracts.Notice) (formatted
 	if notice.Code == contracts.CodeUnexpected {
 		return m.unexpected(lang, detailOf(notice)), nil
 	}
-	text, err := m.renderer.Render(lang, notice)
+	if !slices.Contains(contracts.Codes(), notice.Code) {
+		return plain(unknownNoticeText(notice)), nil
+	}
+	key := noticeKeyPrefix + notice.Code.Key()
+	if !m.catalog.Has(key) {
+		return formatted{}, fmt.Errorf("render notice %s: %w", notice.Code.Key(), errUndeclaredKey)
+	}
+	text, err := m.catalog.Message(lang, key, noticeParams(notice))
 	if err != nil {
 		return formatted{}, fmt.Errorf("render notice %s: %w", notice.Code.Key(), err)
 	}
 	return plain(text), nil
+}
+
+func noticeParams(notice contracts.Notice) map[string]any {
+	params := make(map[string]any, len(notice.Args))
+	for _, arg := range notice.Args {
+		params[arg.Name()] = arg.Value()
+	}
+	return params
+}
+
+func unknownNoticeText(notice contracts.Notice) string {
+	parts := []string{notice.Code.Key()}
+	for _, arg := range notice.Args {
+		parts = append(parts, fmt.Sprintf("%s=%v", arg.Name(), arg.Value()))
+	}
+	return strings.Join(parts, " ")
 }
 
 func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) formatted {

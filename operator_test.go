@@ -5,16 +5,27 @@ import (
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 	"github.com/Herrscherd/tgctl"
 )
 
 const secretLink = "http://127.0.0.1:53682/auth?state=SECRETSTATE"
 
+func signInNotice(note string) contracts.Notice {
+	return contracts.Notice{Code: contracts.CodeConnectorSignIn, Args: []contracts.Arg{
+		contracts.Text("Family", "mail"),
+		contracts.Text("Instance", "box"),
+		contracts.Text("Kind", "typed"),
+		contracts.Text("Link", secretLink),
+		contracts.Text("Note", note),
+	}}
+}
+
 func postForOperator(t *testing.T, gateway *Gateway, fake *fakeTelegram) tgctl.Message {
 	t.Helper()
-	_, err := gateway.PostForOperator(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42"}, "open "+secretLink+" to sign in")
+	_, err := gateway.PostNoticeForOperator(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42"}, i18n.English, signInNotice("to sign in"))
 	if err != nil {
-		t.Fatalf("PostForOperator: %v", err)
+		t.Fatalf("PostNoticeForOperator: %v", err)
 	}
 	sent := fake.callsTo("sendMessage")
 	if len(sent) != 1 {
@@ -91,9 +102,9 @@ func TestAnOperatorPostIsWithdrawnPartByPart(t *testing.T) {
 	fake := newFakeTelegram(t)
 	gateway := startGateway(t, fake, nil, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
-	posted, err := gateway.PostForOperator(t.Context(), conv, strings.Repeat("x ", messageMaxUnits))
+	posted, err := gateway.PostNoticeForOperator(t.Context(), conv, i18n.English, signInNotice(strings.Repeat("x ", messageMaxUnits)))
 	if err != nil {
-		t.Fatalf("PostForOperator: %v", err)
+		t.Fatalf("PostNoticeForOperator: %v", err)
 	}
 	sent := fake.callsTo("sendMessage")
 	for _, call := range sent {
