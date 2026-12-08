@@ -105,6 +105,7 @@ type fakeTelegram struct {
 	identities map[string]tgctl.User
 	texts      map[int64]string
 	conflict   string
+	deleteGone bool
 	change     *signal
 }
 
@@ -178,11 +179,17 @@ func (f *fakeTelegram) serveCall(writer http.ResponseWriter, request *http.Reque
 	f.mu.Lock()
 	f.calls = append(f.calls, apiCall{token: token, method: method, body: body})
 	code := f.fail[method]
+	gone := f.deleteGone && method == "deleteMessage"
 	f.mu.Unlock()
 	defer f.change.bump()
 	if method == "editMessageText" && f.unmodified(body) {
 		writer.WriteHeader(http.StatusBadRequest)
 		f.write(writer, `{"ok":false,"error_code":400,"description":"Bad Request: message is not modified"}`)
+		return
+	}
+	if gone {
+		writer.WriteHeader(http.StatusBadRequest)
+		f.write(writer, `{"ok":false,"error_code":400,"description":"Bad Request: message to delete not found"}`)
 		return
 	}
 	if code != 0 {
