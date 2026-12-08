@@ -546,6 +546,36 @@
     "other": "🚀 Session **{{.Name}}** ready.\n• Project: **{{.Project}}**{{.Repo}}\n• Mode: shared (not a git repo)\n• Command: {{.Command}}\n• Model: {{.Model}}"
   },
   {
+    "id": "telegram.notice.session.banner.no_repo_worktree",
+    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project, in its isolated worktree",
+    "other": "🚀 Session **{{.Name}}** ready.\n• Mode: isolated worktree\n• Worktree: {{.Path}}\n• Branch: {{.Branch}}\n• Command: {{.Command}}"
+  },
+  {
+    "id": "telegram.notice.session.banner.no_repo_worktree_model",
+    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project, in its isolated worktree, and the model it runs",
+    "other": "🚀 Session **{{.Name}}** ready.\n• Mode: isolated worktree\n• Worktree: {{.Path}}\n• Branch: {{.Branch}}\n• Command: {{.Command}}\n• Model: {{.Model}}"
+  },
+  {
+    "id": "telegram.notice.session.banner.no_repo_shared",
+    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project that runs on the main checkout",
+    "other": "🚀 Session **{{.Name}}** ready.\n• Mode: shared (main checkout)\n• Branch: none (runs on current branch)\n• Command: {{.Command}}"
+  },
+  {
+    "id": "telegram.notice.session.banner.no_repo_shared_model",
+    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project that runs on the main checkout and the model it runs",
+    "other": "🚀 Session **{{.Name}}** ready.\n• Mode: shared (main checkout)\n• Branch: none (runs on current branch)\n• Command: {{.Command}}\n• Model: {{.Model}}"
+  },
+  {
+    "id": "telegram.notice.session.banner.no_repo_not_git",
+    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project whose directory is not a git repository",
+    "other": "🚀 Session **{{.Name}}** ready.\n• Mode: shared (not a git repo)\n• Command: {{.Command}}"
+  },
+  {
+    "id": "telegram.notice.session.banner.no_repo_not_git_model",
+    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project whose directory is not a git repository and the model it runs",
+    "other": "🚀 Session **{{.Name}}** ready.\n• Mode: shared (not a git repo)\n• Command: {{.Command}}\n• Model: {{.Model}}"
+  },
+  {
     "id": "telegram.notice.session.mcp_profile",
     "description": "Notice of a new session or of its MCP profile, rendered in the channel: tells which MCP servers the profile of the session's role loads and which it leaves out",
     "other": "Profile of role {{.Role}}: loaded {{.Kept}}, left out {{.Dropped}}."
