@@ -47,3 +47,21 @@ func TestRenderFailureShowsTheLocalizedTextAndLogsTheDetail(t *testing.T) {
 		t.Errorf("the render error must be logged, got %q", logged.String())
 	}
 }
+
+func TestAgentEnvRequestReasonReachesTheChatAsLiteralText(t *testing.T) {
+	fake := newFakeTelegram(t)
+	gateway := startGateway(t, fake, nil, nil)
+	const reason = `pour *lire* \ @everyone ` + "`x`" + ` [lien](https://a.test)`
+	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
+	notice := contracts.Notice{Code: contracts.CodeSelfToolsEnvRequested, Args: []contracts.Arg{contracts.Text("Key", "API_TOKEN"), contracts.Text("Reason", reason)}}
+	if _, err := gateway.Notify(t.Context(), conv, i18n.English, notice); err != nil {
+		t.Fatalf("Notify: %v", err)
+	}
+	sent := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
+	if !strings.Contains(sent.Text, reason) {
+		t.Errorf("text = %q, want the agent reason verbatim %q", sent.Text, reason)
+	}
+	if len(sent.Entities) != 0 {
+		t.Errorf("the agent reason must not become entities, got %+v", sent.Entities)
+	}
+}
