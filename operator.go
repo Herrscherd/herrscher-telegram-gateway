@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
@@ -49,6 +50,7 @@ func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conver
 	}
 	speak := g.voices.speakerAt(ref)
 	var failed error
+	removed, gone := 0, 0
 	for raw := range strings.SplitSeq(string(msg), operatorPartSeparator) {
 		if raw == "" {
 			continue
@@ -58,11 +60,32 @@ func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conver
 			failed = errors.Join(failed, parseErr)
 			continue
 		}
-		if deleteErr := speak.api.DeleteMessage(ctx, ref.chat, partID); deleteErr != nil {
+		switch deleteErr := absentAsGone(speak.api.DeleteMessage(ctx, ref.chat, partID)); {
+		case deleteErr == nil:
+			removed++
+		case errors.Is(deleteErr, contracts.ErrMessageAbsent):
+			gone++
+		default:
 			failed = errors.Join(failed, fmt.Errorf("telegram operator withdraw: %w", deleteErr))
 		}
 	}
-	return failed
+	if failed != nil {
+		return failed
+	}
+	if removed == 0 && gone > 0 {
+		return fmt.Errorf("telegram operator withdraw: %w", contracts.ErrMessageAbsent)
+	}
+	return nil
+}
+
+const telegramMessageToDeleteNotFound = "message to delete not found"
+
+func absentAsGone(err error) error {
+	failure, ok := errors.AsType[*tgctl.APIError](err)
+	if ok && failure.Code == http.StatusBadRequest && strings.Contains(strings.ToLower(failure.Description), telegramMessageToDeleteNotFound) {
+		return fmt.Errorf("%w: %w", contracts.ErrMessageAbsent, err)
+	}
+	return err
 }
 
 func forwardsOperatorPost(msg *tgctl.Message) bool {
