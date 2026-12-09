@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 	"github.com/Herrscherd/tgctl"
 )
 
@@ -17,21 +19,20 @@ const (
 
 var _ contracts.OperatorPoster = (*Gateway)(nil)
 
-// PostForOperator posts text into conv for the operator alone. The gateway
-// never reads a message back, nor quotes the message a reply answers, so a
-// post reaches no turn by itself; every part also starts with a mark, and a
-// forward that carries it is never delivered to a session: its sender is told
-// so instead. The id it returns names every part, for
-// WithdrawForOperator. It satisfies contracts.OperatorPoster.
-func (g *Gateway) PostForOperator(ctx context.Context, conv contracts.Conversation, text string) (contracts.MessageID, error) {
+// PostNoticeForOperator posts notice in lang into conv for the operator alone, every part marked so it reaches no session.
+func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
 	ref, err := parseAddress(conv.ID)
+	if err != nil {
+		return "", err
+	}
+	body, err := g.msgs.notice(g.msgs.resolve(lang), notice)
 	if err != nil {
 		return "", err
 	}
 	speak := g.voices.speakerAt(ref)
 	mark := plain(operatorOnlyMark)
 	var sent []string
-	for _, part := range formatMarkdown(text).split(speak.budget() - mark.units()) {
+	for _, part := range body.split(speak.budget() - mark.units()) {
 		posted, sendErr := speak.api.SendMessage(ctx, speak.message(ref, 0, part.prepend(mark)))
 		if sendErr != nil {
 			return contracts.MessageID(strings.Join(sent, operatorPartSeparator)), fmt.Errorf("telegram operator post: %w", sendErr)
@@ -41,8 +42,7 @@ func (g *Gateway) PostForOperator(ctx context.Context, conv contracts.Conversati
 	return contracts.MessageID(strings.Join(sent, operatorPartSeparator)), nil
 }
 
-// WithdrawForOperator deletes every part of a post PostForOperator made, with
-// the bot that sent it. It satisfies contracts.OperatorPoster.
+// WithdrawForOperator deletes every part of a post made by PostNoticeForOperator, with the bot that sent it.
 func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conversation, msg contracts.MessageID) error {
 	ref, err := parseAddress(conv.ID)
 	if err != nil {
@@ -50,6 +50,7 @@ func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conver
 	}
 	speak := g.voices.speakerAt(ref)
 	var failed error
+	removed, gone := 0, 0
 	for raw := range strings.SplitSeq(string(msg), operatorPartSeparator) {
 		if raw == "" {
 			continue
@@ -59,11 +60,32 @@ func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conver
 			failed = errors.Join(failed, parseErr)
 			continue
 		}
-		if deleteErr := speak.api.DeleteMessage(ctx, ref.chat, partID); deleteErr != nil {
+		switch deleteErr := absentAsGone(speak.api.DeleteMessage(ctx, ref.chat, partID)); {
+		case deleteErr == nil:
+			removed++
+		case errors.Is(deleteErr, contracts.ErrMessageAbsent):
+			gone++
+		default:
 			failed = errors.Join(failed, fmt.Errorf("telegram operator withdraw: %w", deleteErr))
 		}
 	}
-	return failed
+	if failed != nil {
+		return failed
+	}
+	if removed == 0 && gone > 0 {
+		return fmt.Errorf("telegram operator withdraw: %w", contracts.ErrMessageAbsent)
+	}
+	return nil
+}
+
+const telegramMessageToDeleteNotFound = "message to delete not found"
+
+func absentAsGone(err error) error {
+	failure, ok := errors.AsType[*tgctl.APIError](err)
+	if ok && failure.Code == http.StatusBadRequest && strings.Contains(strings.ToLower(failure.Description), telegramMessageToDeleteNotFound) {
+		return fmt.Errorf("%w: %w", contracts.ErrMessageAbsent, err)
+	}
+	return err
 }
 
 func forwardsOperatorPost(msg *tgctl.Message) bool {

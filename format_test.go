@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 func TestMarkdownBecomesEntitiesCountedInUTF16(t *testing.T) {
@@ -59,5 +60,50 @@ func TestASplitNeverCutsASurrogatePair(t *testing.T) {
 
 	if len(parts) != 2 || !strings.HasPrefix(parts[1].text, "🙂") {
 		t.Fatalf("parts = %d, second = %q", len(parts), parts[1].text)
+	}
+}
+
+func TestASplitAtAnOddLimitKeepsEveryEntityOnItsOwnText(t *testing.T) {
+	source := strings.Repeat("x", 97) + "\n**" + strings.Repeat("🙂", 40) + "** `" + strings.Repeat("c", 61) + "` [" + strings.Repeat("🙂", 33) + "](https://example.test/a)"
+	text := formatMarkdown(source)
+	for _, limit := range []int{37, 41, 61, 99} {
+		checkSplitKeepsEntities(t, text, limit)
+	}
+}
+
+func checkSplitKeepsEntities(t *testing.T, text formatted, limit int) {
+	t.Helper()
+	whole := utf16.Encode([]rune(text.text))
+	parts := text.split(limit)
+	texts := make([]string, 0, len(parts))
+	offset := 0
+	for index, part := range parts {
+		units := utf16.Encode([]rune(part.text))
+		checkPartKeepsEntities(t, limit, index, part, units, whole[offset:offset+len(units)])
+		texts = append(texts, part.text)
+		offset += len(units)
+	}
+	if strings.Join(texts, "") != text.text {
+		t.Fatalf("limit %d: parts do not rejoin to the text", limit)
+	}
+}
+
+func checkPartKeepsEntities(t *testing.T, limit, index int, part formatted, units, wholeUnits []uint16) {
+	t.Helper()
+	if !utf8.ValidString(part.text) {
+		t.Fatalf("limit %d, part %d is not valid UTF-8", limit, index)
+	}
+	if len(units) > limit {
+		t.Fatalf("limit %d, part %d has %d units", limit, index, len(units))
+	}
+	for _, entity := range part.entities {
+		if entity.Offset < 0 || entity.Offset+entity.Length > len(units) {
+			t.Fatalf("limit %d, part %d: entity %+v leaves the part", limit, index, entity)
+		}
+		got := string(utf16.Decode(units[entity.Offset : entity.Offset+entity.Length]))
+		want := string(utf16.Decode(wholeUnits[entity.Offset : entity.Offset+entity.Length]))
+		if got != want {
+			t.Fatalf("limit %d, part %d: entity %s covers %q, want %q", limit, index, entity.Type, got, want)
+		}
 	}
 }
