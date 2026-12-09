@@ -53,7 +53,7 @@ func TestAgentEnvRequestReasonReachesTheChatAsLiteralText(t *testing.T) {
 	gateway := startGateway(t, fake, nil, nil)
 	const reason = `pour *lire* \ @everyone ` + "`x`" + ` [lien](https://a.test)`
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
-	notice := contracts.Notice{Code: contracts.CodeSelfToolsEnvRequested, Args: []contracts.Arg{contracts.Text("Key", "API_TOKEN"), contracts.Text("Reason", reason)}}
+	notice := contracts.Notice{Code: contracts.CodeDaemonEnvRequested, Args: []contracts.Arg{contracts.Text("Key", "API_TOKEN"), contracts.Text("Reason", reason)}}
 	if _, err := gateway.Notify(t.Context(), conv, i18n.English, notice); err != nil {
 		t.Fatalf("Notify: %v", err)
 	}
