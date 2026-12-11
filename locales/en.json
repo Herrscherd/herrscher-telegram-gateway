@@ -362,7 +362,7 @@
   },
   {
     "description": "Account fallback notice",
-    "other": "no {{.Vendor}} account has quota left, the session keeps {{.Account}}",
+    "other": "no {{.Backend}} account has quota left, the session keeps {{.Account}}",
     "id": "telegram.notice.account.no_quota"
   },
   {
@@ -624,5 +624,25 @@
     "id": "telegram.notice.session.workdir_gone",
     "description": "Notice of a session whose folder is gone: it is paused and its bridge is not started, Name names the session and Detail gives the path that is missing",
     "other": "session {{.Name}} is paused and its bridge did not start ({{.Detail}}). Close it with force:true to remove it, or restore the folder and resume it."
+  },
+  {
+    "id": "telegram.notice.memory.restored",
+    "description": "Reply of a memory restore, Key names the reactivated node",
+    "other": "{{.Key}} restored"
+  },
+  {
+    "id": "telegram.notice.skill.approved",
+    "description": "Reply of a skill approval, Key names the skill now shared with the project",
+    "other": "approved {{.Key}}"
+  },
+  {
+    "id": "telegram.notice.skill.revoked",
+    "description": "Reply of a skill revocation, Key names the skill no longer shared",
+    "other": "revoked {{.Key}} (a promotion already made stands; unmake it with memory unlink and memory restore)"
+  },
+  {
+    "id": "telegram.notice.project.no_repo",
+    "description": "Session creation: the project Name holds no repository yet, with the command that adds one",
+    "other": "the project {{.Name}} has no repository, add one with project repo-add {{.Name}} <repo>"
   }
 ]

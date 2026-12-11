@@ -362,7 +362,7 @@
   },
   {
     "description": "Account fallback notice",
-    "other": "aucun compte {{.Vendor}} n'a de quota disponible, la session garde {{.Account}}",
+    "other": "aucun compte {{.Backend}} n'a de quota disponible, la session garde {{.Account}}",
     "id": "telegram.notice.account.no_quota"
   },
   {
@@ -624,5 +624,25 @@
     "id": "telegram.notice.session.workdir_gone",
     "description": "Notice d'une session dont le dossier a disparu : elle est mise en pause et son pont n'est pas lancé, Name nomme la session et Detail donne le chemin manquant",
     "other": "la session {{.Name}} est en pause et son pont n'a pas démarré ({{.Detail}}). Fermez-la avec force:true pour la supprimer, ou rétablissez le dossier puis reprenez-la."
+  },
+  {
+    "id": "telegram.notice.memory.restored",
+    "description": "Réponse d'une restauration de mémoire, Key nomme le nœud réactivé",
+    "other": "{{.Key}} restauré"
+  },
+  {
+    "id": "telegram.notice.skill.approved",
+    "description": "Réponse d'une approbation de compétence, Key nomme la compétence désormais partagée avec le projet",
+    "other": "{{.Key}} approuvé"
+  },
+  {
+    "id": "telegram.notice.skill.revoked",
+    "description": "Réponse d'une révocation de compétence, Key nomme la compétence qui n'est plus partagée",
+    "other": "{{.Key}} révoqué (une promotion déjà faite reste ; défaites-la avec memory unlink puis memory restore)"
+  },
+  {
+    "id": "telegram.notice.project.no_repo",
+    "description": "Création de session : le projet Name ne contient encore aucun dépôt, avec la commande qui en ajoute un",
+    "other": "le projet {{.Name}} n'a aucun dépôt, ajoutez-en un avec project repo-add {{.Name}} <dépôt>"
   }
 ]
