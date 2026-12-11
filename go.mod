@@ -2,10 +2,10 @@ module github.com/Herrscherd/herrscher-telegram-gateway
 
 go 1.27.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
-	github.com/Herrscherd/herrscher-contracts v0.71.1-0.20261209002459-e679c7c77257
+	github.com/Herrscherd/herrscher-contracts v0.76.1-0.20261210234819-4944050f8c94
 	github.com/Herrscherd/tgctl v0.3.0
 )
 
