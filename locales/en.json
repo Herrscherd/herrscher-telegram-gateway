@@ -644,5 +644,65 @@
     "id": "telegram.notice.project.no_repo",
     "description": "Session creation: the project Name holds no repository yet, with the command that adds one",
     "other": "the project {{.Name}} has no repository, add one with project repo-add {{.Name}} <repo>"
+  },
+  {
+    "id": "telegram.setup.about",
+    "description": "Description of the Telegram gateway module",
+    "other": "Telegram bot, private chats and groups"
+  },
+  {
+    "id": "telegram.setup.intro",
+    "description": "Intro of the Telegram bot screen",
+    "other": "Send /newbot to @BotFather on Telegram, keep its privacy mode on, then paste the token it gives."
+  },
+  {
+    "id": "telegram.setup.token",
+    "description": "Label of the bot token field",
+    "other": "bot token"
+  },
+  {
+    "id": "telegram.setup.token_hint",
+    "description": "Hint of the bot token field",
+    "other": "hidden, written to the private settings file"
+  },
+  {
+    "id": "telegram.setup.user",
+    "description": "Label of the Telegram user id field",
+    "other": "your numeric Telegram user ID"
+  },
+  {
+    "id": "telegram.setup.user_hint",
+    "description": "Hint of the Telegram user id field",
+    "other": "a bot such as @userinfobot shows it; nobody else may talk to the bot"
+  },
+  {
+    "id": "telegram.setup.user_missing",
+    "description": "Hub state of the Telegram module without a usable user id",
+    "other": "no numeric user ID: nobody may talk to the bot, so it will not start"
+  },
+  {
+    "id": "telegram.setup.malformed",
+    "description": "Hub state of the Telegram module when one of its settings cannot be parsed",
+    "other": "a Telegram setting is malformed (an id that is not a number, or a switch other than on, off, yes, no, true, false, 1 or 0), so the gateway will not start"
+  },
+  {
+    "id": "telegram.setup.probe",
+    "description": "Action that checks the bot token",
+    "other": "check the token"
+  },
+  {
+    "id": "telegram.setup.ok",
+    "description": "Probe result: the platform accepted the token, Name is the bot",
+    "other": "signed in as {{.Name}}"
+  },
+  {
+    "id": "telegram.setup.refused",
+    "description": "Probe result: the platform refused the token",
+    "other": "Telegram refused this token"
+  },
+  {
+    "id": "telegram.setup.empty",
+    "description": "Probe result: no token was entered",
+    "other": "no token: the Telegram gateway will not start"
   }
 ]
