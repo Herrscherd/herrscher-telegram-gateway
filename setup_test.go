@@ -85,7 +85,7 @@ func TestASetupCheckThatCannotConnectNeverShowsTheToken(t *testing.T) {
 			site := setupSite{err: &url.Error{Op: "Get", URL: "https://api.telegram.org/bot" + escaped + "/getMe", Err: cause}}
 			got := checkSetupToken(t.Context(), contracts.SetupProbe{Values: map[string]string{tokenSetting: token}, GetJSON: site.getJSON})
 			shown := fmt.Sprintf("%+v", got)
-			if got.Err == nil || strings.Contains(shown, token) || strings.Contains(shown, escaped) {
+			if got.Err == nil || strings.Contains(shown, "api.telegram.org") || strings.Contains(shown, token) || strings.Contains(shown, escaped) {
 				t.Fatalf("%s: check = %s", name, shown)
 			}
 		}
