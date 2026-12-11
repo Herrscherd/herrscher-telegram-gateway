@@ -644,5 +644,65 @@
     "id": "telegram.notice.project.no_repo",
     "description": "Création de session : le projet Name ne contient encore aucun dépôt, avec la commande qui en ajoute un",
     "other": "le projet {{.Name}} n'a aucun dépôt, ajoutez-en un avec project repo-add {{.Name}} <dépôt>"
+  },
+  {
+    "id": "telegram.setup.about",
+    "description": "Description of the Telegram gateway module",
+    "other": "bot Telegram, conversations privées et groupes"
+  },
+  {
+    "id": "telegram.setup.intro",
+    "description": "Intro of the Telegram bot screen",
+    "other": "Envoyez /newbot à @BotFather sur Telegram, gardez son mode confidentialité activé, puis collez le jeton qu'il donne."
+  },
+  {
+    "id": "telegram.setup.token",
+    "description": "Label of the bot token field",
+    "other": "jeton du bot"
+  },
+  {
+    "id": "telegram.setup.token_hint",
+    "description": "Hint of the bot token field",
+    "other": "masqué, écrit dans le fichier de réglages privé"
+  },
+  {
+    "id": "telegram.setup.user",
+    "description": "Label of the Telegram user id field",
+    "other": "votre identifiant numérique Telegram"
+  },
+  {
+    "id": "telegram.setup.user_hint",
+    "description": "Hint of the Telegram user id field",
+    "other": "un bot comme @userinfobot l'affiche ; personne d'autre ne peut parler au bot"
+  },
+  {
+    "id": "telegram.setup.user_missing",
+    "description": "Hub state of the Telegram module without a usable user id",
+    "other": "pas d'identifiant numérique : personne ne peut parler au bot, il ne démarrera pas"
+  },
+  {
+    "id": "telegram.setup.malformed",
+    "description": "Hub state of the Telegram module when one of its settings cannot be parsed",
+    "other": "un réglage Telegram est mal formé (un identifiant qui n'est pas un nombre, ou un interrupteur autre que on, off, yes, no, true, false, 1 ou 0), la passerelle ne démarrera pas"
+  },
+  {
+    "id": "telegram.setup.probe",
+    "description": "Action that checks the bot token",
+    "other": "vérifier le jeton"
+  },
+  {
+    "id": "telegram.setup.ok",
+    "description": "Probe result: the platform accepted the token, Name is the bot",
+    "other": "connecté comme {{.Name}}"
+  },
+  {
+    "id": "telegram.setup.refused",
+    "description": "Probe result: the platform refused the token, Name is the platform",
+    "other": "Telegram refuse ce jeton"
+  },
+  {
+    "id": "telegram.setup.empty",
+    "description": "Probe result: no token was entered, Name is the platform",
+    "other": "aucun jeton : la passerelle Telegram ne démarrera pas"
   }
 ]

@@ -14,6 +14,7 @@ const (
 	tokenSetting     = "token"
 	botVariable      = "TELEGRAM_BOT_TOKEN"
 	ownerSetting     = "owner"
+	ownerVariable    = "TELEGRAM_USER_ID"
 	usersSetting     = "allowed_users"
 	chatsSetting     = "allowed_chats"
 	allowAllSetting  = "allow_all_users"
@@ -48,7 +49,7 @@ type settings struct {
 func settingSpecs() []contracts.Setting {
 	return []contracts.Setting{
 		{Key: tokenSetting, Env: botVariable, Help: settingKeyPrefix + tokenSetting, Required: true},
-		{Key: ownerSetting, Env: "TELEGRAM_USER_ID", Help: settingKeyPrefix + ownerSetting},
+		{Key: ownerSetting, Env: ownerVariable, Help: settingKeyPrefix + ownerSetting},
 		{Key: usersSetting, Env: "TELEGRAM_ALLOWED_USERS", Help: settingKeyPrefix + usersSetting},
 		{Key: chatsSetting, Env: "TELEGRAM_ALLOWED_CHATS", Help: settingKeyPrefix + chatsSetting},
 		{Key: allowAllSetting, Env: "TELEGRAM_ALLOW_ALL_USERS", Help: settingKeyPrefix + allowAllSetting},

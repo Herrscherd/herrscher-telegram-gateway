@@ -24,6 +24,7 @@ func init() {
 			return NewGatewaySet(ctx, cfg, slog.Default())
 		},
 		Catalog: localeRoot{},
+		Setup:   setupDeclaration(),
 		Probe:   newHealthProbe(telegramAPIBase),
 	})
 }
