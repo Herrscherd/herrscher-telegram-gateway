@@ -341,6 +341,7 @@ type fakeControl struct {
 	dispatches  []string
 	interrupted []string
 	repoCalls   int
+	dispatchErr error
 	change      *signal
 }
 
@@ -373,7 +374,7 @@ func (c *fakeControl) Dispatch(ctx context.Context, args []string) (contracts.Re
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.dispatches = append(c.dispatches, contracts.PrincipalFrom(ctx)+" "+strings.Join(args, " "))
-	return contracts.Result{}, nil
+	return contracts.Result{}, c.dispatchErr
 }
 
 func (c *fakeControl) Create(_ context.Context, spec contracts.CreateSession) (contracts.Result, error) {

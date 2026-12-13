@@ -205,6 +205,31 @@ func TestAMenuPressIsAPickOnlyFromAnAllowedUser(t *testing.T) {
 	}
 }
 
+func TestARefusedMenuPickIsAnsweredWithoutTheHostsReason(t *testing.T) {
+	fake := newFakeTelegram(t)
+	ctrl := newFakeControl()
+	ctrl.live("tg-n100500", "-100500")
+	ctrl.dispatchErr = errors.New("herrscher: secret host reason")
+	gateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
+
+	conv := contracts.Conversation{Gateway: gatewayKind, ID: "-100500"}
+	if err := gateway.Menu(t.Context(), conv, "10", "Run the migration?", []contracts.Choice{{Label: "Yes", Value: "allow"}, {Label: "No", Value: "deny"}}); err != nil {
+		t.Fatalf("menu: %v", err)
+	}
+	rows := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0]).ReplyMarkup.Rows
+	pressed := &tgctl.Message{MessageID: 1001, Chat: tgctl.Chat{ID: testGroup, Type: chatTypeSuper}}
+	fake.push(pressOn(1, testOwner, pressed, rows[1][0].CallbackData))
+
+	ctrl.waitFor(t, "the pick", func(c *fakeControl) bool { return len(c.dispatches) > 0 })
+	answer := decodeCall[tgctl.CallbackAnswer](t, fake.waitCalls(t, "answerCallbackQuery", 1)[0]).Text
+	if answer != "This choice was refused." {
+		t.Fatalf("a refused pick was answered %q", answer)
+	}
+	if strings.Contains(answer, "secret host reason") {
+		t.Fatalf("the host's reason reached the chat: %q", answer)
+	}
+}
+
 func TestStopInterruptsOnlyTheTurnStillRunning(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
