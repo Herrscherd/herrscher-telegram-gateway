@@ -338,8 +338,10 @@ type fakeControl struct {
 	created     []contracts.CreateSession
 	submitted   map[string][]contracts.Inbound
 	picks       []string
+	dispatches  []string
 	interrupted []string
 	repoCalls   int
+	dispatchErr error
 	change      *signal
 }
 
@@ -367,8 +369,12 @@ func (c *fakeControl) AgentVoices(gateway string) []contracts.AgentVoice {
 	return out
 }
 
-func (c *fakeControl) Dispatch(context.Context, []string) (contracts.Result, error) {
-	return contracts.Result{}, nil
+func (c *fakeControl) Dispatch(ctx context.Context, args []string) (contracts.Result, error) {
+	defer c.change.bump()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.dispatches = append(c.dispatches, contracts.PrincipalFrom(ctx)+" "+strings.Join(args, " "))
+	return contracts.Result{}, c.dispatchErr
 }
 
 func (c *fakeControl) Create(_ context.Context, spec contracts.CreateSession) (contracts.Result, error) {

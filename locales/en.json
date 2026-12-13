@@ -70,6 +70,11 @@
     "other": "Picked: {{.Choice}}"
   },
   {
+    "id": "telegram.menu.refused",
+    "description": "Answer to a button press the host refused, without its reason",
+    "other": "This choice was refused."
+  },
+  {
     "id": "telegram.turn.failed",
     "description": "Line closing a turn that failed",
     "other": "The turn failed."

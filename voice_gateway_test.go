@@ -300,9 +300,9 @@ func TestAVoiceKeyboardIsPostedByTheHouseAndItsPressRoutesToTheVoice(t *testing.
 		Message: &tgctl.Message{MessageID: 9, Chat: tgctl.Chat{ID: testGroup, Type: chatTypeSuper}},
 	}})
 
-	ctrl.waitFor(t, "the pick", func(c *fakeControl) bool { return len(c.picks) == 1 })
-	if got := ctrl.picks[0]; got != "tg-n100500-a-ana=v" {
-		t.Fatalf("pick = %q", got)
+	ctrl.waitFor(t, "the pick", func(c *fakeControl) bool { return len(c.dispatches) == 1 })
+	if got := ctrl.dispatches[0]; got != "telegram:42 session pick --name=tg-n100500-a-ana --value=v" {
+		t.Fatalf("dispatch = %q", got)
 	}
 }
 

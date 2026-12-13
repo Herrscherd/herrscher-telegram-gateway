@@ -26,6 +26,7 @@ const (
 	ownedKey       = "telegram.menu.owned"
 	goneKey        = "telegram.menu.gone"
 	pickedKey      = "telegram.menu.picked"
+	refusedKey     = "telegram.menu.refused"
 	lostKey        = "telegram.undelivered"
 	stopNoneKey    = "telegram.stop.none"
 	stopSentKey    = "telegram.stop.sent"
@@ -425,8 +426,13 @@ func (r *router) pick(ctx context.Context, query *tgctl.CallbackQuery) (string, 
 		return r.pickRepo(ctrl, conv, parsed.token, picked)
 	}
 	session, _ := sessionOf(ctrl, conv)
-	if session == "" || !ctrl.Pick(session, picked.value) {
+	if session == "" {
 		return r.msgs.say(goneKey, nil), nil
+	}
+	ctx = contracts.WithPrincipal(ctx, principalOf(query.From.ID))
+	if _, err := ctrl.Dispatch(ctx, []string{"session", "pick", "--name=" + session, "--value=" + picked.value}); err != nil {
+		r.log.Warn("button pick refused", "session", session, "err", err)
+		return r.msgs.say(refusedKey, nil), nil
 	}
 	return r.msgs.say(pickedKey, map[string]any{"Choice": picked.label}), nil
 }

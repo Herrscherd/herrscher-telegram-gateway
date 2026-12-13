@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -190,9 +191,10 @@ func TestAMenuPressIsAPickOnlyFromAnAllowedUser(t *testing.T) {
 	pressed := &tgctl.Message{MessageID: 1001, Chat: tgctl.Chat{ID: testGroup, Type: chatTypeSuper}}
 	fake.push(pressOn(2, testStranger, pressed, rows[0][0].CallbackData), pressOn(3, testOwner, pressed, rows[1][0].CallbackData))
 
-	ctrl.waitFor(t, "the pick", func(c *fakeControl) bool { return len(c.picks) > 0 })
-	if !slices.Equal(ctrl.picks, []string{"tg-n100500=deny"}) {
-		t.Fatalf("picks = %v", ctrl.picks)
+	ctrl.waitFor(t, "the pick", func(c *fakeControl) bool { return len(c.dispatches) > 0 })
+	want := "telegram:" + strconv.FormatInt(testOwner, 10) + " session pick --name=tg-n100500 --value=deny"
+	if !slices.Equal(ctrl.dispatches, []string{want}) {
+		t.Fatalf("dispatches = %v", ctrl.dispatches)
 	}
 	answers := fake.waitCalls(t, "answerCallbackQuery", 3)
 	if got := decodeCall[tgctl.CallbackAnswer](t, answers[1]).Text; got != "You are not allowed to answer this." {
@@ -200,6 +202,31 @@ func TestAMenuPressIsAPickOnlyFromAnAllowedUser(t *testing.T) {
 	}
 	if len(fake.callsTo("editMessageReplyMarkup")) != 1 {
 		t.Fatal("the menu kept its buttons")
+	}
+}
+
+func TestARefusedMenuPickIsAnsweredWithoutTheHostsReason(t *testing.T) {
+	fake := newFakeTelegram(t)
+	ctrl := newFakeControl()
+	ctrl.live("tg-n100500", "-100500")
+	ctrl.dispatchErr = errors.New("herrscher: secret host reason")
+	gateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
+
+	conv := contracts.Conversation{Gateway: gatewayKind, ID: "-100500"}
+	if err := gateway.Menu(t.Context(), conv, "10", "Run the migration?", []contracts.Choice{{Label: "Yes", Value: "allow"}, {Label: "No", Value: "deny"}}); err != nil {
+		t.Fatalf("menu: %v", err)
+	}
+	rows := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0]).ReplyMarkup.Rows
+	pressed := &tgctl.Message{MessageID: 1001, Chat: tgctl.Chat{ID: testGroup, Type: chatTypeSuper}}
+	fake.push(pressOn(1, testOwner, pressed, rows[1][0].CallbackData))
+
+	ctrl.waitFor(t, "the pick", func(c *fakeControl) bool { return len(c.dispatches) > 0 })
+	answer := decodeCall[tgctl.CallbackAnswer](t, fake.waitCalls(t, "answerCallbackQuery", 1)[0]).Text
+	if answer != "This choice was refused." {
+		t.Fatalf("a refused pick was answered %q", answer)
+	}
+	if strings.Contains(answer, "secret host reason") {
+		t.Fatalf("the host's reason reached the chat: %q", answer)
 	}
 }
 
