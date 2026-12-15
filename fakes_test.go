@@ -3,7 +3,6 @@ package telegram
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -424,7 +423,7 @@ func (c *fakeControl) Submit(name string, in contracts.Inbound) bool {
 
 func (c *fakeControl) Send(_ context.Context, name string, in contracts.Inbound) error {
 	if !c.Submit(name, in) {
-		return errors.New("session not live")
+		return contracts.AccessRefused("session not live")
 	}
 	return nil
 }
