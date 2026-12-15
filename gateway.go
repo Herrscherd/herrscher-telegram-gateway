@@ -99,8 +99,14 @@ func newGateway(ctx context.Context, api bot, set settings, self tgctl.User, msg
 // Manifest describes the gateway to the host. It hands over no https
 // attachment: every file is staged on local disk first.
 func (g *Gateway) Manifest() contracts.Manifest {
+	return gatewayManifest()
+}
+
+func gatewayManifest() contracts.Manifest {
 	return contracts.Manifest{
 		Kind:         gatewayKind,
+		DisplayName:  "Telegram",
+		Logo:         "telegram",
 		Category:     contracts.CategoryGateway,
 		Status:       contracts.StatusExperimental,
 		Capabilities: contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},

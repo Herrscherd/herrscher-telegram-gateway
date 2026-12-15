@@ -421,6 +421,13 @@ func (c *fakeControl) Submit(name string, in contracts.Inbound) bool {
 	return false
 }
 
+func (c *fakeControl) Send(_ context.Context, name string, in contracts.Inbound) error {
+	if !c.Submit(name, in) {
+		return contracts.AccessRefused("session not live")
+	}
+	return nil
+}
+
 func (c *fakeControl) Pick(name, value string) bool {
 	defer c.change.bump()
 	c.mu.Lock()

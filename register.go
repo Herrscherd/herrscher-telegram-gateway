@@ -12,14 +12,10 @@ import (
 const telegramAPIBase = "https://api.telegram.org"
 
 func init() {
+	manifest := gatewayManifest()
+	manifest.Config = settingSpecs()
 	contracts.Register(contracts.Plugin{
-		Manifest: contracts.Manifest{
-			Kind:         gatewayKind,
-			Category:     contracts.CategoryGateway,
-			Status:       contracts.StatusExperimental,
-			Capabilities: contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},
-			Config:       settingSpecs(),
-		},
+		Manifest: manifest,
 		Gateway: func(ctx context.Context, cfg contracts.PluginConfig) (contracts.GatewaySet, error) {
 			return NewGatewaySet(ctx, cfg, slog.Default())
 		},
