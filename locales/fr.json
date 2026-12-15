@@ -306,7 +306,7 @@
     "id": "telegram.notice.value.invalid_hint"
   },
   {
-    "description": "Une session ne peut pas être fermée, car son arbre de travail contient des changements non validés",
+    "description": "Une session ne peut pas être fermée, car son worktree contient des changements non validés",
     "other": "la session « {{.Name}} » a des changements non validés : validez-les, ou fermez-la avec force:true pour les abandonner",
     "id": "telegram.notice.session.close_dirty"
   },
@@ -411,7 +411,7 @@
     "id": "telegram.notice.account.fallback"
   },
   {
-    "description": "Notice de repli de compte : aucun quota disponible",
+    "description": "Notice de repli de compte",
     "other": "aucun compte {{.Backend}} n'a de quota disponible, la session garde {{.Account}}",
     "id": "telegram.notice.account.no_quota"
   },
@@ -747,12 +747,12 @@
   },
   {
     "id": "telegram.setup.refused",
-    "description": "Résultat du test : la plateforme a refusé le jeton, Name est la plateforme",
+    "description": "Résultat du test : la plateforme a refusé le jeton",
     "other": "Telegram refuse ce jeton"
   },
   {
     "id": "telegram.setup.empty",
-    "description": "Résultat du test : aucun jeton n'a été saisi, Name est la plateforme",
+    "description": "Résultat du test : aucun jeton n'a été saisi",
     "other": "aucun jeton : la passerelle Telegram ne démarrera pas"
   }
 ]
