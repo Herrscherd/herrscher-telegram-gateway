@@ -101,6 +101,8 @@ func newGateway(ctx context.Context, api bot, set settings, self tgctl.User, msg
 func (g *Gateway) Manifest() contracts.Manifest {
 	return contracts.Manifest{
 		Kind:         gatewayKind,
+		DisplayName:  "Telegram",
+		Logo:         "telegram",
 		Category:     contracts.CategoryGateway,
 		Status:       contracts.StatusExperimental,
 		Capabilities: contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},

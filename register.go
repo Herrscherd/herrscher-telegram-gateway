@@ -15,6 +15,8 @@ func init() {
 	contracts.Register(contracts.Plugin{
 		Manifest: contracts.Manifest{
 			Kind:         gatewayKind,
+			DisplayName:  "Telegram",
+			Logo:         "telegram",
 			Category:     contracts.CategoryGateway,
 			Status:       contracts.StatusExperimental,
 			Capabilities: contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},
