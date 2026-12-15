@@ -1,137 +1,137 @@
 [
   {
     "id": "telegram.setting.token",
-    "description": "Help of the token setting",
+    "description": "Aide du réglage du jeton",
     "other": "le jeton du bot donné par BotFather"
   },
   {
     "id": "telegram.setting.owner",
-    "description": "Help of the owner setting",
+    "description": "Aide du réglage du propriétaire",
     "other": "l'identifiant numérique de la personne à qui le bot obéit toujours"
   },
   {
     "id": "telegram.setting.allowed_users",
-    "description": "Help of the allowed_users setting",
+    "description": "Aide du réglage allowed_users",
     "other": "identifiants numériques des personnes autorisées à faire agir le bot"
   },
   {
     "id": "telegram.setting.allowed_chats",
-    "description": "Help of the allowed_chats setting",
+    "description": "Aide du réglage allowed_chats",
     "other": "identifiants numériques des groupes où le bot répond, aucun par défaut"
   },
   {
     "id": "telegram.setting.allow_all_users",
-    "description": "Help of the allow_all_users setting",
+    "description": "Aide du réglage allow_all_users",
     "other": "laisser quiconque joint le bot le faire agir"
   },
   {
     "id": "telegram.setting.agent",
-    "description": "Help of the agent setting",
+    "description": "Aide du réglage agent",
     "other": "le persona sous lequel tourne chaque session"
   },
   {
     "id": "telegram.repo.none",
-    "description": "No repository to start a session on",
+    "description": "Aucun dépôt où démarrer une session",
     "other": "Aucun dépôt sur lequel travailler : ajoutez-en un à l'espace de travail ou configurez une forge."
   },
   {
     "id": "telegram.repo.ask",
-    "description": "Question asking which repository a new session works on",
+    "description": "Question demandant sur quel dépôt une nouvelle session doit travailler",
     "other": "Sur quel dépôt cette conversation doit-elle travailler ?"
   },
   {
     "id": "telegram.repo.ask_capped",
-    "description": "The repository question when only the first repositories are shown",
+    "description": "Question sur le dépôt quand seuls les premiers dépôts sont affichés",
     "other": "{{.Question}} (les {{.Shown}} premiers sur {{.Count}} sont affichés)"
   },
   {
     "id": "telegram.repo.started",
-    "description": "Toast confirming a repository pick, before the session exists",
+    "description": "Confirmation par toast d'un choix de dépôt, avant que la session existe",
     "other": "Démarrage d'une session sur {{.Repo}}."
   },
   {
     "id": "telegram.menu.denied",
-    "description": "Answer to a button press from someone not allowed",
+    "description": "Réponse à un appui sur un bouton venant de quelqu'un qui n'est pas autorisé",
     "other": "Vous n'avez pas le droit de répondre à ceci."
   },
   {
     "id": "telegram.menu.owned",
-    "description": "Answer to a button press from someone other than the asker",
+    "description": "Réponse à un appui sur un bouton venant d'une autre personne que celle qui a demandé",
     "other": "Seule la personne qui a demandé peut choisir."
   },
   {
     "id": "telegram.menu.gone",
-    "description": "Answer to a press on a menu that no longer waits",
+    "description": "Réponse à un appui sur un menu qui n'attend plus rien",
     "other": "Ce choix n'est plus en attente."
   },
   {
     "id": "telegram.menu.picked",
-    "description": "Answer confirming a pick",
+    "description": "Réponse confirmant un choix",
     "other": "Choisi : {{.Choice}}"
   },
   {
     "id": "telegram.menu.refused",
-    "description": "Answer to a button press the host refused, without its reason",
+    "description": "Réponse à un appui sur un bouton que l'hôte a refusé, sans sa raison",
     "other": "Ce choix a été refusé."
   },
   {
     "id": "telegram.turn.failed",
-    "description": "Line closing a turn that failed",
+    "description": "Ligne fermant un tour qui a échoué",
     "other": "Le tour a échoué."
   },
   {
     "id": "telegram.turn.interrupted",
-    "description": "Line closing a turn that was stopped",
+    "description": "Ligne fermant un tour qui a été arrêté",
     "other": "Le tour a été arrêté."
   },
   {
     "id": "telegram.turn.empty",
-    "description": "Line closing a turn that ended with nothing to say",
+    "description": "Ligne fermant un tour qui s'est terminé sans rien à dire",
     "other": "Terminé, rien à ajouter."
   },
   {
     "id": "telegram.turn.abandoned",
-    "description": "Text left on a live message when its turn was abandoned",
+    "description": "Texte laissé sur un message en direct quand son tour a été abandonné",
     "other": "Le tour a été abandonné."
   },
   {
     "id": "telegram.undelivered",
-    "description": "The message could not reach the new session",
+    "description": "Le message n'a pas pu atteindre la nouvelle session",
     "other": "La session a démarré mais n'a pas reçu votre message, renvoyez-le."
   },
   {
     "id": "telegram.stop.none",
-    "description": "Answer to /stop when no session runs here",
+    "description": "Réponse à /stop quand aucune session ne tourne ici",
     "other": "Aucune session ne tourne dans cette conversation."
   },
   {
     "id": "telegram.forward.refused",
-    "description": "Answer to a forward of a message meant for the operator alone, which no session receives",
+    "description": "Réponse à un transfert d'un message réservé à l'opérateur, qu'aucune session ne reçoit",
     "other": "Ce transfert porte un message qui vous est réservé, comme un lien de connexion : il n'a pas été transmis à la session."
   },
   {
     "id": "telegram.stop.sent",
-    "description": "Answer to /stop when the turn is being stopped",
+    "description": "Réponse à /stop quand le tour est en cours d'arrêt",
     "other": "Arrêt du tour en cours."
   },
   {
     "id": "telegram.control.unavailable",
-    "description": "The daemon is not ready to take messages",
+    "description": "Le démon n'est pas prêt à recevoir des messages",
     "other": "Le démon n'est pas encore prêt, réessayez dans un instant."
   },
   {
     "id": "telegram.notice.unexpected",
-    "description": "Introduction of an unexpected failure",
+    "description": "Introduction d'un échec inattendu",
     "other": "Une erreur inattendue s'est produite :"
   },
   {
     "id": "telegram.notice.no_detail",
-    "description": "An unexpected failure without detail",
+    "description": "Échec inattendu sans détail",
     "other": "Aucun détail n'a été donné."
   },
   {
     "id": "telegram.file.refused",
-    "description": "A file of the message could not be handed to the agent",
+    "description": "Un fichier du message n'a pas pu être remis à l'agent",
     "other": "Ce fichier n'a pas été accepté : seuls les images, les PDF et les fichiers texte jusqu'à 10 Mio parviennent à l'agent."
   },
   {
@@ -306,7 +306,7 @@
     "id": "telegram.notice.value.invalid_hint"
   },
   {
-    "description": "Une session ne peut pas être fermée, car son arbre de travail contient des changements non validés",
+    "description": "Une session ne peut pas être fermée, car son worktree contient des changements non validés",
     "other": "la session « {{.Name}} » a des changements non validés : validez-les, ou fermez-la avec force:true pour les abandonner",
     "id": "telegram.notice.session.close_dirty"
   },
@@ -406,62 +406,62 @@
     "id": "telegram.notice.health.repo_access_unreadable"
   },
   {
-    "description": "Account fallback notice",
+    "description": "Notice de repli de compte",
     "other": "la nouvelle session démarre sur {{.To}} : {{.From}} n'a plus de quota",
     "id": "telegram.notice.account.fallback"
   },
   {
-    "description": "Account fallback notice",
+    "description": "Notice de repli de compte",
     "other": "aucun compte {{.Backend}} n'a de quota disponible, la session garde {{.Account}}",
     "id": "telegram.notice.account.no_quota"
   },
   {
-    "description": "Scrollback notice: a turn ended without a reply",
+    "description": "Notice de l'historique : un tour s'est terminé sans réponse",
     "other": "Le dernier message est resté sans réponse, renvoyez-le si besoin.",
     "id": "telegram.notice.turn.interrupted"
   },
   {
-    "description": "Notice: the earlier conversation could not be resumed, a new session runs the turn",
+    "description": "Notice : l'ancienne conversation n'a pas pu être reprise, une nouvelle session exécute le tour",
     "other": "l'historique précédent n'a pas pu être repris, cette réponse vient d'une session neuve sans son contexte",
     "id": "telegram.notice.session.resume_lost"
   },
   {
-    "description": "Project command: no project carries the name",
+    "description": "Commande de projet : aucun projet ne porte ce nom",
     "other": "aucun projet nommé {{.Name}}",
     "id": "telegram.notice.project.not_found"
   },
   {
-    "description": "Project command: a project already carries the name",
+    "description": "Commande de projet : un projet porte déjà ce nom",
     "other": "un projet nommé {{.Name}} existe déjà",
     "id": "telegram.notice.project.exists"
   },
   {
-    "description": "Session project change: the repository is not part of the target project, with the command that adds it",
+    "description": "Changement de projet d'une session : le dépôt ne fait pas partie du projet visé, avec la commande qui l'ajoute",
     "other": "le dépôt {{.Repo}} n'appartient pas au projet {{.Project}}, ajoutez-le avec project repo-add {{.Project}} {{.Repo}}",
     "id": "telegram.notice.repo.not_in_project"
   },
   {
-    "description": "Session create: the project has several repositories and none was chosen",
+    "description": "Création de session : le projet a plusieurs dépôts et aucun n'a été choisi",
     "other": "le projet {{.Project}} a plusieurs dépôts ({{.Repos}}), choisissez-en un avec --repo",
     "id": "telegram.notice.repo.ambiguous"
   },
   {
-    "description": "Project command: no repository carries the name in the workspace",
+    "description": "Commande de projet : aucun dépôt ne porte ce nom dans l'espace de travail",
     "other": "aucun dépôt nommé {{.Name}} dans l'espace de travail",
     "id": "telegram.notice.repo.not_found"
   },
   {
-    "description": "A turn suspended until an OAuth MCP server is signed in again, Name names the server and Command the command that signs it in",
+    "description": "Tour suspendu jusqu'à ce qu'un serveur MCP OAuth soit de nouveau connecté : Name nomme le serveur et Command la commande qui le connecte",
     "other": "tour suspendu : le serveur MCP « {{.Name}} » doit être reconnecté ; lancez « {{.Command}} » et le tour reprend tout seul",
     "id": "telegram.notice.turn.mcp_signin_required"
   },
   {
-    "description": "A turn cancelled because OAuth MCP servers were not signed in again in time, Names lists them",
+    "description": "Tour annulé parce que les serveurs MCP OAuth n'ont pas été reconnectés à temps : Names les liste",
     "other": "tour annulé : le serveur MCP « {{.Names}} » n'a pas été reconnecté à temps",
     "id": "telegram.notice.turn.mcp_signin_expired"
   },
   {
-    "description": "A turn interrupted because the token ceiling is reached, Spent and Margin give the figures",
+    "description": "Tour interrompu parce que le plafond de jetons est atteint : Spent et Margin donnent les chiffres",
     "other": "tour interrompu, plafond de tokens atteint ({{.Spent}} tokens sur ce tour, marge {{.Margin}})",
     "id": "telegram.notice.turn.token_ceiling"
   },
@@ -487,72 +487,72 @@
   },
   {
     "id": "telegram.notice.session.pr_merged",
-    "description": "The pull request of a session was merged, Name and Number give the session and the pull request",
+    "description": "La pull request d'une session a été fusionnée : Name et Number donnent la session et la pull request",
     "other": "session {{.Name}} : la pull request #{{.Number}} a été fusionnée. Pour fermer la session et retirer son worktree et sa branche, lancez : herrscher session end --name {{.Name}}"
   },
   {
     "id": "telegram.notice.session.pr_closed",
-    "description": "The pull request of a session was closed without merging, Name and Number give the session and the pull request",
+    "description": "La pull request d'une session a été fermée sans fusion : Name et Number donnent la session et la pull request",
     "other": "session {{.Name}} : la pull request #{{.Number}} a été fermée sans fusion. Pour fermer la session et retirer son worktree et sa branche, lancez : herrscher session end --name {{.Name}}"
   },
   {
     "id": "telegram.notice.session.prepare_failed",
-    "description": "A session did not start because its remote host could not be prepared, Name is the session and Detail the cause",
+    "description": "Session non démarrée parce que son hôte distant n'a pas pu être préparé : Name est la session et Detail la cause",
     "other": "la session {{.Name}} n'a pas démarré : son hôte distant n'a pas pu être préparé. {{.Detail}}"
   },
   {
     "id": "telegram.notice.session.launch_failed",
-    "description": "A session did not start because its bridge could not be launched, Name is the session and Detail the cause",
+    "description": "Session non démarrée parce que son pont n'a pas pu être lancé : Name est la session et Detail la cause",
     "other": "la session {{.Name}} n'a pas démarré : son pont n'a pas pu être lancé. {{.Detail}}"
   },
   {
     "id": "telegram.notice.selftools.refused",
-    "description": "The operator refused a self tool call the session asked for, Subject is the call and Detail the reason",
+    "description": "L'opérateur a refusé un appel d'outil propre demandé par une session : Subject est l'appel et Detail la raison",
     "other": "herrscher : la session a demandé {{.Subject}}, refusé : {{.Detail}}"
   },
   {
     "id": "telegram.notice.selftools.ran_asked",
-    "description": "The session ran a self tool call the operator allowed",
+    "description": "La session a exécuté un appel d'outil propre que l'opérateur avait autorisé",
     "other": "herrscher : la session a lancé {{.Subject}}, accepté par l'opérateur"
   },
   {
     "id": "telegram.notice.selftools.ran_steward",
-    "description": "The session ran a self tool call as its steward",
+    "description": "La session a exécuté un appel d'outil propre en tant que steward",
     "other": "herrscher : la session a lancé {{.Subject}} en tant que steward"
   },
   {
     "id": "telegram.notice.selftools.ran_direct",
-    "description": "The session ran a self tool call directly",
+    "description": "La session a exécuté un appel d'outil propre directement",
     "other": "herrscher : la session a lancé {{.Subject}}"
   },
   {
     "id": "telegram.notice.selftools.failed_asked",
-    "description": "A self tool call the operator allowed failed, Subject is the call and Detail the cause",
+    "description": "Un appel d'outil propre autorisé par l'opérateur a échoué : Subject est l'appel et Detail la cause",
     "other": "herrscher : la session a lancé {{.Subject}}, accepté par l'opérateur, et l'appel a échoué : {{.Detail}}"
   },
   {
     "id": "telegram.notice.selftools.failed_steward",
-    "description": "A self tool call run as the steward failed, Subject is the call and Detail the cause",
+    "description": "Un appel d'outil propre exécuté en tant que steward a échoué : Subject est l'appel et Detail la cause",
     "other": "herrscher : la session a lancé {{.Subject}} en tant que steward, et l'appel a échoué : {{.Detail}}"
   },
   {
     "id": "telegram.notice.selftools.failed_direct",
-    "description": "A self tool call run directly failed, Subject is the call and Detail the cause",
+    "description": "Un appel d'outil propre exécuté directement a échoué : Subject est l'appel et Detail la cause",
     "other": "herrscher : la session a lancé {{.Subject}}, et l'appel a échoué : {{.Detail}}"
   },
   {
     "id": "telegram.notice.daemon.env_requested",
-    "description": "The session asks the operator to set a key in the settings file of the daemon, Key is the key and Reason the session's explanation",
+    "description": "La session demande à l'opérateur de définir une clé dans le fichier de réglages du démon : Key est la clé et Reason l'explication de la session",
     "other": "herrscher : la session vous demande de régler {{.Key}} dans le fichier de réglages du démon. Lancez `herrscher env set --key {{.Key}} --value …` dans un terminal, puis `herrscher service restart`. {{.Reason}}"
   },
   {
     "id": "telegram.notice.connector.link_unrecorded",
-    "description": "A sign in link was sent to the operator but its entry in the ledger of posts could not be written",
+    "description": "Un lien de connexion a été envoyé à l'opérateur, mais son entrée dans le registre des messages n'a pas pu être écrite",
     "other": "herrscher : le lien de connexion a été envoyé à l'opérateur, mais son entrée dans le registre des messages n'a pas pu être écrite. Il sera retiré à la fin de cette connexion, mais pas après une relance : vérifiez sa conversation à la main si la connexion échoue."
   },
   {
     "id": "telegram.notice.operator.ledger_unreadable",
-    "description": "The ledger of posts for the operator of a connector family is unreadable, so its sign in is refused, Family names the family",
+    "description": "Le registre des messages de l'opérateur d'une famille de connecteurs est illisible, donc sa connexion est refusée : Family nomme la famille",
     "other": "herrscher : le registre des messages pour l'opérateur du connecteur {{.Family}} est illisible, sa connexion est donc refusée tant qu'il n'est pas vérifié. Rien n'a été réparé : vérifiez ses conversations, puis supprimez seulement l'entrée sans jeton."
   },
   {
@@ -572,102 +572,102 @@
   },
   {
     "id": "telegram.notice.connector.add_requested",
-    "description": "The session asks the operator to connect an instance of a connector family, Command connects it from a terminal on the daemon's machine",
+    "description": "La session demande à l'opérateur de connecter une instance d'une famille de connecteurs : Command la connecte depuis un terminal de la machine du démon",
     "other": "herrscher : la session vous demande de brancher {{.Kind}} comme {{.Family}} {{.Instance}}. Il faut un secret que vous seul tapez, alors lancez ceci dans un terminal de la machine du démon :\n```\n{{.Command}}\n```"
   },
   {
     "id": "telegram.notice.daemon.restart_resumed",
-    "description": "The daemon is back after a restart the operator asked for, the session carries on with its task",
+    "description": "Le démon est de retour après un redémarrage demandé par l'opérateur, la session reprend sa tâche",
     "other": "herrscher : le démon est revenu après la relance que vous avez demandée. Reprenez la tâche en cours."
   },
   {
     "id": "telegram.notice.session.banner.worktree",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: reports the new session's greeting with its isolated worktree",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : annonce la nouvelle session avec son worktree isolé",
     "other": "🚀 Session **{{.Name}}** prête.\n• Projet : **{{.Project}}**{{.Repo}}\n• Mode : arbre de travail isolé\n• Arbre de travail : {{.Path}}\n• Branche : {{.Branch}}\n• Commande : {{.Command}}"
   },
   {
     "id": "telegram.notice.session.banner.worktree_model",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: greets a new session with its isolated worktree and the model it runs",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : annonce la nouvelle session avec son worktree isolé et le modèle qu'elle utilise",
     "other": "🚀 Session **{{.Name}}** prête.\n• Projet : **{{.Project}}**{{.Repo}}\n• Mode : arbre de travail isolé\n• Arbre de travail : {{.Path}}\n• Branche : {{.Branch}}\n• Commande : {{.Command}}\n• Modèle : {{.Model}}"
   },
   {
     "id": "telegram.notice.session.banner.shared",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: greets a new session that runs on the main checkout",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : annonce une nouvelle session qui tourne sur la copie principale",
     "other": "🚀 Session **{{.Name}}** prête.\n• Projet : **{{.Project}}**{{.Repo}}\n• Mode : partagé (copie principale)\n• Branche : aucune (tourne sur la branche courante)\n• Commande : {{.Command}}"
   },
   {
     "id": "telegram.notice.session.banner.shared_model",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: greets a new session that runs on the main checkout and the model it runs",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : annonce une nouvelle session qui tourne sur la copie principale et le modèle qu'elle utilise",
     "other": "🚀 Session **{{.Name}}** prête.\n• Projet : **{{.Project}}**{{.Repo}}\n• Mode : partagé (copie principale)\n• Branche : aucune (tourne sur la branche courante)\n• Commande : {{.Command}}\n• Modèle : {{.Model}}"
   },
   {
     "id": "telegram.notice.session.banner.not_git",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: greets a new session whose directory is not a git repository",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : annonce une nouvelle session dont le dossier n'est pas un dépôt git",
     "other": "🚀 Session **{{.Name}}** prête.\n• Projet : **{{.Project}}**{{.Repo}}\n• Mode : partagé (pas un dépôt git)\n• Commande : {{.Command}}"
   },
   {
     "id": "telegram.notice.session.banner.not_git_model",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: greets a new session whose directory is not a git repository and the model it runs",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : annonce une nouvelle session dont le dossier n'est pas un dépôt git et le modèle qu'elle utilise",
     "other": "🚀 Session **{{.Name}}** prête.\n• Projet : **{{.Project}}**{{.Repo}}\n• Mode : partagé (pas un dépôt git)\n• Commande : {{.Command}}\n• Modèle : {{.Model}}"
   },
   {
     "id": "telegram.notice.session.banner.no_repo_worktree",
-    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project, in its isolated worktree",
+    "description": "Notice d'une nouvelle session sans projet, rendue dans le salon : annonce une session sans projet, dans son worktree isolé",
     "other": "🚀 Session **{{.Name}}** prête.\n• Mode : arbre de travail isolé\n• Arbre de travail : {{.Path}}\n• Branche : {{.Branch}}\n• Commande : {{.Command}}"
   },
   {
     "id": "telegram.notice.session.banner.no_repo_worktree_model",
-    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project, in its isolated worktree, and the model it runs",
+    "description": "Notice d'une nouvelle session sans projet, rendue dans le salon : annonce une session sans projet, dans son worktree isolé, et le modèle qu'elle utilise",
     "other": "🚀 Session **{{.Name}}** prête.\n• Mode : arbre de travail isolé\n• Arbre de travail : {{.Path}}\n• Branche : {{.Branch}}\n• Commande : {{.Command}}\n• Modèle : {{.Model}}"
   },
   {
     "id": "telegram.notice.session.banner.no_repo_shared",
-    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project that runs on the main checkout",
+    "description": "Notice d'une nouvelle session sans projet, rendue dans le salon : annonce une session sans projet qui tourne sur la copie principale",
     "other": "🚀 Session **{{.Name}}** prête.\n• Mode : partagé (copie principale)\n• Branche : aucune (tourne sur la branche courante)\n• Commande : {{.Command}}"
   },
   {
     "id": "telegram.notice.session.banner.no_repo_shared_model",
-    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project that runs on the main checkout and the model it runs",
+    "description": "Notice d'une nouvelle session sans projet, rendue dans le salon : annonce une session sans projet qui tourne sur la copie principale et le modèle qu'elle utilise",
     "other": "🚀 Session **{{.Name}}** prête.\n• Mode : partagé (copie principale)\n• Branche : aucune (tourne sur la branche courante)\n• Commande : {{.Command}}\n• Modèle : {{.Model}}"
   },
   {
     "id": "telegram.notice.session.banner.no_repo_not_git",
-    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project whose directory is not a git repository",
+    "description": "Notice d'une nouvelle session sans projet, rendue dans le salon : annonce une session sans projet dont le dossier n'est pas un dépôt git",
     "other": "🚀 Session **{{.Name}}** prête.\n• Mode : partagé (pas un dépôt git)\n• Commande : {{.Command}}"
   },
   {
     "id": "telegram.notice.session.banner.no_repo_not_git_model",
-    "description": "Notice of a new session with no project, rendered in the channel: greets a new session with no project whose directory is not a git repository and the model it runs",
+    "description": "Notice d'une nouvelle session sans projet, rendue dans le salon : annonce une session sans projet dont le dossier n'est pas un dépôt git et le modèle qu'elle utilise",
     "other": "🚀 Session **{{.Name}}** prête.\n• Mode : partagé (pas un dépôt git)\n• Commande : {{.Command}}\n• Modèle : {{.Model}}"
   },
   {
     "id": "telegram.notice.session.mcp_profile",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: tells which MCP servers the profile of the session's role loads and which it leaves out",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : indique quels serveurs MCP charge le profil du rôle de la session et lesquels il laisse de côté",
     "other": "Profil du rôle {{.Role}} : chargés {{.Kept}}, écartés {{.Dropped}}."
   },
   {
     "id": "telegram.notice.session.mcp_profile.kept_none",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: tells that the profile of the session's role loads no MCP server and which it leaves out",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : indique que le profil du rôle de la session ne charge aucun serveur MCP et lesquels il laisse de côté",
     "other": "Profil du rôle {{.Role}} : aucun chargé, écartés {{.Dropped}}."
   },
   {
     "id": "telegram.notice.session.mcp_profile.dropped_none",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: tells which MCP servers the profile of the session's role loads and that it leaves none out",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : indique quels serveurs MCP charge le profil du rôle de la session et qu'il n'en laisse aucun de côté",
     "other": "Profil du rôle {{.Role}} : chargés {{.Kept}}, aucun écarté."
   },
   {
     "id": "telegram.notice.session.mcp_profile.none",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: tells that the profile of the session's role loads and leaves out no MCP server",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : indique que le profil du rôle de la session charge et ne laisse de côté aucun serveur MCP",
     "other": "Profil du rôle {{.Role}} : aucun chargé, aucun écarté."
   },
   {
     "id": "telegram.notice.session.base_ignored",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: reports that the requested base was not applied to a session that has its own worktree",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : signale que la base demandée n'a pas été appliquée à une session qui a son propre worktree",
     "other": "la base demandée {{.Ref}} n'a pas été appliquée : la branche ou le worktree de la session existe déjà, ou le dossier n'est pas un dépôt git, donc aucune base n'est enregistrée pour la session"
   },
   {
     "id": "telegram.notice.session.base_ignored_shared",
-    "description": "Notice of a new session or of its MCP profile, rendered in the channel: reports that the requested base is ignored because the session is shared",
+    "description": "Notice d'une nouvelle session ou de son profil MCP, rendue dans le salon : signale que la base demandée est ignorée parce que la session est partagée",
     "other": "la base demandée {{.Ref}} est ignorée : la session est partagée et n'a pas de worktree propre, donc aucune base n'est enregistrée pour elle"
   },
   {
@@ -697,62 +697,62 @@
   },
   {
     "id": "telegram.setup.about",
-    "description": "Description of the Telegram gateway module",
+    "description": "Description du module passerelle Telegram",
     "other": "bot Telegram, conversations privées et groupes"
   },
   {
     "id": "telegram.setup.intro",
-    "description": "Intro of the Telegram bot screen",
+    "description": "Introduction de l'écran du bot Telegram",
     "other": "Envoyez /newbot à @BotFather sur Telegram, gardez son mode confidentialité activé, puis collez le jeton qu'il donne."
   },
   {
     "id": "telegram.setup.token",
-    "description": "Label of the bot token field",
+    "description": "Libellé du champ du jeton du bot",
     "other": "jeton du bot"
   },
   {
     "id": "telegram.setup.token_hint",
-    "description": "Hint of the bot token field",
+    "description": "Aide du champ du jeton du bot",
     "other": "masqué, écrit dans le fichier de réglages privé"
   },
   {
     "id": "telegram.setup.user",
-    "description": "Label of the Telegram user id field",
+    "description": "Libellé du champ de l'identifiant utilisateur Telegram",
     "other": "votre identifiant numérique Telegram"
   },
   {
     "id": "telegram.setup.user_hint",
-    "description": "Hint of the Telegram user id field",
+    "description": "Aide du champ de l'identifiant utilisateur Telegram",
     "other": "un bot comme @userinfobot l'affiche ; personne d'autre ne peut parler au bot"
   },
   {
     "id": "telegram.setup.user_missing",
-    "description": "Hub state of the Telegram module without a usable user id",
+    "description": "État du hub du module Telegram sans identifiant utilisateur exploitable",
     "other": "pas d'identifiant numérique : personne ne peut parler au bot, il ne démarrera pas"
   },
   {
     "id": "telegram.setup.malformed",
-    "description": "Hub state of the Telegram module when one of its settings cannot be parsed",
+    "description": "État du hub du module Telegram quand un de ses réglages ne peut pas être lu",
     "other": "un réglage Telegram est mal formé (un identifiant qui n'est pas un nombre, ou un interrupteur autre que on, off, yes, no, true, false, 1 ou 0), la passerelle ne démarrera pas"
   },
   {
     "id": "telegram.setup.probe",
-    "description": "Action that checks the bot token",
+    "description": "Action qui vérifie le jeton du bot",
     "other": "vérifier le jeton"
   },
   {
     "id": "telegram.setup.ok",
-    "description": "Probe result: the platform accepted the token, Name is the bot",
+    "description": "Résultat du test : la plateforme a accepté le jeton, Name est le bot",
     "other": "connecté comme {{.Name}}"
   },
   {
     "id": "telegram.setup.refused",
-    "description": "Probe result: the platform refused the token, Name is the platform",
+    "description": "Résultat du test : la plateforme a refusé le jeton",
     "other": "Telegram refuse ce jeton"
   },
   {
     "id": "telegram.setup.empty",
-    "description": "Probe result: no token was entered, Name is the platform",
+    "description": "Résultat du test : aucun jeton n'a été saisi",
     "other": "aucun jeton : la passerelle Telegram ne démarrera pas"
   }
 ]
