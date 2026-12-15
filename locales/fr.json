@@ -311,47 +311,47 @@
     "id": "telegram.notice.session.close_dirty"
   },
   {
-    "description": "A session moves to a project: Name is the session, Project the project",
+    "description": "Une session passe dans un projet : Name est la session, Project le projet",
     "other": "la session {{.Name}} appartient désormais au projet {{.Project}}",
     "id": "telegram.notice.session.project_set"
   },
   {
-    "description": "An access the host refused: Reason is the reason",
+    "description": "Un accès refusé par l'hôte : Reason est la raison",
     "other": "{{.Reason}}",
     "id": "telegram.notice.session.access_refused"
   },
   {
-    "description": "A provider is down: Vendor is its name, Model the fallback model of the agent",
+    "description": "Un fournisseur est indisponible : Vendor est son nom, Model le modèle de secours de l'agent",
     "other": "le fournisseur {{.Vendor}} est indisponible : une nouvelle session de cet agent démarre sur son modèle de secours {{.Model}}",
     "id": "telegram.notice.agent.vendor_down"
   },
   {
-    "description": "The provider and its fallback are down: Vendor and FallbackVendor are their names",
+    "description": "Le fournisseur et son secours sont indisponibles : Vendor et FallbackVendor sont leurs noms",
     "other": "les fournisseurs {{.Vendor}} et {{.FallbackVendor}} sont indisponibles : la nouvelle session garde le modèle de son agent",
     "id": "telegram.notice.agent.fallback_down"
   },
   {
-    "description": "Plugin interface left out: its ui.json declaration is not valid",
+    "description": "Interface de plugin écartée : sa déclaration ui.json n'est pas valide",
     "other": "interface de plugin écartée : sa déclaration ui.json n'est pas valide",
     "id": "telegram.notice.health.interface_declaration"
   },
   {
-    "description": "Plugin interface left out: one of its icons is not a checked icon of the plugin",
+    "description": "Interface de plugin écartée : une de ses icônes n'est pas une icône vérifiée du plugin",
     "other": "interface de plugin écartée : une de ses icônes n'est pas une icône vérifiée du plugin",
     "id": "telegram.notice.health.interface_icon"
   },
   {
-    "description": "Plugin interface left out: one of its texts is not a key of the plugin catalog",
+    "description": "Interface de plugin écartée : un de ses textes n'est pas une clé du catalogue du plugin",
     "other": "interface de plugin écartée : un de ses textes n'est pas une clé du catalogue du plugin",
     "id": "telegram.notice.health.interface_text"
   },
   {
-    "description": "Plugin interface left out: the plugin catalog is unreadable or too large",
+    "description": "Interface de plugin écartée : le catalogue du plugin est illisible ou trop volumineux",
     "other": "interface de plugin écartée : le catalogue du plugin est illisible ou trop volumineux",
     "id": "telegram.notice.health.interface_catalog"
   },
   {
-    "description": "Plugin interface left out: it runs or reads a verb that is not declared or that its plugin may not use",
+    "description": "Interface de plugin écartée : elle lance ou lit un verbe non déclaré, ou que son plugin n'a pas le droit d'utiliser",
     "other": "interface de plugin écartée : elle lance ou lit un verbe non déclaré, ou que son plugin n'a pas le droit d'utiliser",
     "id": "telegram.notice.health.interface_verb"
   },
