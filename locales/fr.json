@@ -517,7 +517,7 @@
   },
   {
     "id": "telegram.notice.selftools.ran_steward",
-    "description": "La session a exécuté un appel d'outil propre en tant qu'intendant",
+    "description": "La session a exécuté un appel d'outil propre en tant que steward",
     "other": "herrscher : la session a lancé {{.Subject}} en tant que steward"
   },
   {
@@ -532,7 +532,7 @@
   },
   {
     "id": "telegram.notice.selftools.failed_steward",
-    "description": "Un appel d'outil propre exécuté en tant qu'intendant a échoué : Subject est l'appel et Detail la cause",
+    "description": "Un appel d'outil propre exécuté en tant que steward a échoué : Subject est l'appel et Detail la cause",
     "other": "herrscher : la session a lancé {{.Subject}} en tant que steward, et l'appel a échoué : {{.Detail}}"
   },
   {
