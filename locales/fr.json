@@ -252,7 +252,7 @@
   },
   {
     "description": "Un mode d'approbation est hors des modes connus de l'hôte",
-    "other": "mode d'approbation inconnu {{.Mode}} : ask, accept-edits, plan, auto, bypass ou strict",
+    "other": "mode d'approbation inconnu {{.Mode}} : {{.Modes}}",
     "id": "telegram.notice.approval.mode_unknown"
   },
   {
@@ -292,12 +292,12 @@
   },
   {
     "description": "Un salon d'un type inadapté est donné comme emplacement d'une session",
-    "other": "le salon {{.Channel}} est de type {{.Kind}} : « under » doit être une catégorie ou un forum (pour lancer une session dans une conversation existante, passez channel_id)",
+    "other": "le salon {{.Channel}} est de type {{.Kind}} : « under » doit être {{.Kinds}} (pour lancer une session dans une conversation existante, passez channel_id)",
     "id": "telegram.notice.channel.kind_under"
   },
   {
     "description": "Un salon d'un type inadapté est défini comme accueil",
-    "other": "le salon {{.Channel}} est de type {{.Kind}} : l'accueil doit être une catégorie ou un forum",
+    "other": "le salon {{.Channel}} est de type {{.Kind}} : l'accueil doit être {{.Kinds}}",
     "id": "telegram.notice.channel.kind_home"
   },
   {
@@ -754,5 +754,65 @@
     "id": "telegram.setup.empty",
     "description": "Résultat du test : aucun jeton n'a été saisi",
     "other": "aucun jeton : la passerelle Telegram ne démarrera pas"
+  },
+  {
+    "id": "telegram.notice.approval.request_not_waiting",
+    "description": "Une session ou un opérateur a répondu à une demande d'outil qui n'attend plus de réponse, parce qu'elle a déjà reçu une réponse ou que son délai est passé, Request la nomme",
+    "other": "aucune demande « {{.Request}} » n'attend de réponse : elle a peut-être déjà reçu une réponse, ou le délai est passé"
+  },
+  {
+    "id": "telegram.notice.session.choice_refused",
+    "description": "Un choix fait sur une session que la session n'a pas pris, Name nomme la session",
+    "other": "la session « {{.Name}} » n'a pas pris ce choix"
+  },
+  {
+    "id": "telegram.notice.session.not_checkpointable",
+    "description": "Une session n'a pas de points de contrôle parce qu'elle ne tourne dans aucun worktree propre, est un scratch ou tourne sur un autre hôte, Name nomme la session",
+    "other": "la session « {{.Name}} » n'a pas de points de contrôle : elle ne tourne dans aucun worktree propre, est un scratch ou tourne sur un autre hôte"
+  },
+  {
+    "id": "telegram.notice.approval.pick_malformed",
+    "description": "Une session a envoyé une réponse à une demande d'outil qui ne se lit pas comme une réponse, Name nomme la session",
+    "other": "la session « {{.Name}} » a envoyé une réponse mal formée à une demande d'outil"
+  },
+  {
+    "id": "telegram.notice.approval.pick_not_owned",
+    "description": "Une session a tenté de répondre à une demande d'outil qui appartient à une autre session, Name nomme la session qui a tenté",
+    "other": "la session « {{.Name}} » ne peut pas répondre à cette demande d'outil : elle appartient à une autre session"
+  },
+  {
+    "id": "telegram.notice.approve.ask_unauthenticated",
+    "description": "Un appelant a demandé une approbation sans détenir le jeton d'approbation de la session qu'il nomme, Name est cette session",
+    "other": "l'appelant ne détient pas le jeton d'approbation de la session « {{.Name}} », il ne peut donc pas demander une approbation pour elle"
+  },
+  {
+    "id": "telegram.notice.mcp.header_unauthenticated",
+    "description": "Un appelant a demandé les en-têtes MCP sans détenir le jeton de la session qu'il nomme, Name est cette session",
+    "other": "l'appelant ne détient pas le jeton de la session « {{.Name}} », il ne peut donc pas lire les en-têtes MCP pour elle"
+  },
+  {
+    "id": "telegram.notice.mcp.header_not_yours",
+    "description": "Les en-têtes MCP sont refusés pour un serveur qui n'est pas un serveur OAuth de la personne de la session, ou qui n'est pas connecté, Name est le serveur",
+    "other": "le serveur MCP « {{.Name}} » n'est pas connecté pour cette session, il n'a donc aucun en-tête à donner"
+  },
+  {
+    "id": "telegram.notice.mcp.header_unavailable",
+    "description": "Aucun en-tête MCP n'est donné parce que le fournisseur d'un serveur OAuth n'a pas répondu à temps, Name est le serveur",
+    "other": "aucun en-tête pour le serveur MCP « {{.Name}} » : son fournisseur n'a pas répondu à temps, réessayez plus tard"
+  },
+  {
+    "id": "telegram.notice.mcp.header_insecure",
+    "description": "Les en-têtes MCP sont refusés pour un serveur joint en HTTP simple, qui recevrait le jeton, Name est le serveur",
+    "other": "le serveur MCP « {{.Name}} » est joint en HTTP simple, il recevrait le jeton : aucun jeton ne lui est donné, utilisez une adresse https"
+  },
+  {
+    "id": "telegram.notice.account.token_refused",
+    "description": "Une session n'a pas démarré parce que le backend a refusé le jeton de sa connexion, expiré ou révoqué ; Name est cette connexion, Command est la commande de configuration du backend",
+    "other": "la session n'a pas démarré : le backend a refusé le jeton de la connexion « {{.Name}} » (expiré ou révoqué). Recréez-le avec `{{.Command}}`, puis lancez `herrscher connection add {{.Name}} --token`."
+  },
+  {
+    "id": "telegram.notice.account.token_exhausted",
+    "description": "Une session n'a pas démarré parce que le compte de sa connexion n'a plus de quota dans sa fenêtre en cours ; Name est cette connexion",
+    "other": "la session n'a pas démarré : le compte de la connexion « {{.Name}} » n'a plus de quota dans sa fenêtre en cours. Attendez la réinitialisation, ou faites d'une autre connexion la connexion par défaut avec `herrscher connection default <connexion>`."
   }
 ]

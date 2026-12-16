@@ -108,16 +108,20 @@ func (m messages) notice(lang i18n.Language, notice contracts.Notice) (formatted
 	if !m.catalog.Has(key) {
 		return formatted{}, fmt.Errorf("render notice %s: %w", notice.Code.Key(), errUndeclaredKey)
 	}
-	text, err := m.catalog.Message(lang, key, noticeParams(notice))
+	text, err := m.catalog.Message(lang, key, noticeParams(lang, notice))
 	if err != nil {
 		return formatted{}, fmt.Errorf("render notice %s: %w", notice.Code.Key(), err)
 	}
 	return plain(text), nil
 }
 
-func noticeParams(notice contracts.Notice) map[string]any {
+func noticeParams(lang i18n.Language, notice contracts.Notice) map[string]any {
 	params := make(map[string]any, len(notice.Args))
 	for _, arg := range notice.Args {
+		if values, isList := arg.Value().([]string); isList {
+			params[arg.Name()] = i18n.Alternatives(lang, values)
+			continue
+		}
 		params[arg.Name()] = arg.Value()
 	}
 	return params
