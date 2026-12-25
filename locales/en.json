@@ -814,5 +814,93 @@
     "id": "telegram.notice.account.token_exhausted",
     "description": "A session did not start because the account of its connection has no quota left in its current window; Name is that connection",
     "other": "the account of connection \"{{.Name}}\" has no quota left in its current window, so the session did not start: wait for the window to reset, or make another connection the default with `herrscher connection default <connection>`"
+  },
+  {
+    "id": "telegram.notice.host.offline",
+    "description": "A host that answered its reachability check no longer answers it; Host is that host",
+    "other": "the host \"{{.Host}}\" no longer answers, so its sessions cannot reach it until it is back: check its address and that it is powered on"
+  },
+  {
+    "id": "telegram.notice.host.exists",
+    "description": "A host named Name is already registered; Name is that host",
+    "other": "a host named \"{{.Name}}\" already exists: choose another name, or remove it first"
+  },
+  {
+    "id": "telegram.notice.host.key_mismatch",
+    "description": "The key given for the host Host does not match the key the host presents; Host is that host",
+    "other": "the host key given for \"{{.Host}}\" does not match the key it presents"
+  },
+  {
+    "id": "telegram.notice.host.key_weak",
+    "description": "The RSA host key of the host Host is shorter than the minimum, so the key is refused; Host is that host",
+    "other": "the host key of \"{{.Host}}\" is an RSA key too short to be trusted"
+  },
+  {
+    "id": "telegram.notice.host.provision_failed",
+    "description": "The host Host could not be provisioned; Reason is the cause",
+    "other": "the host \"{{.Host}}\" could not be provisioned: {{.Reason}}"
+  },
+  {
+    "id": "telegram.notice.host.key_store_failed",
+    "description": "The host key could not be written to the known_hosts file Path; Reason is the cause",
+    "other": "the host key could not be saved to \"{{.Path}}\": {{.Reason}}, so the key was not trusted"
+  },
+  {
+    "id": "telegram.notice.host.register_failed",
+    "description": "The host Host could not be recorded in the host registry; Reason is the cause",
+    "other": "the host \"{{.Host}}\" could not be recorded: {{.Reason}}"
+  },
+  {
+    "id": "telegram.notice.quota.low",
+    "description": "The account of a backend has used most of its quota in its current window; Backend and Account identify it, Percent is the share used",
+    "other": "the account \"{{.Account}}\" of {{.Backend}} has used {{.Percent}}% of its quota in the current window"
+  },
+  {
+    "id": "telegram.notice.skill.pending",
+    "description": "A skill was learned and waits for its validation before it is shared; Key names it",
+    "other": "the skill \"{{.Key}}\" was learned and waits for your validation before it is shared"
+  },
+  {
+    "id": "telegram.notice.mcp.import_tracked",
+    "description": "Refusal of an MCP import from a file git tracks, without the trust flag; From is the file",
+    "other": "{{.From}} is tracked by git: it may carry a command that runs at the next start. Read it, then run the same import again with --trust-tracked"
+  },
+  {
+    "id": "telegram.notice.session.checks_red",
+    "description": "The checks of the pull request of a session are red; Name is that session and Number is that pull request",
+    "other": "the checks of pull request #{{.Number}} of session \"{{.Name}}\" are failing"
+  },
+  {
+    "id": "telegram.notice.approval.reminder",
+    "description": "An approval still waiting for an answer, relayed once to the gateways of its session; Approval is its id and Name the session",
+    "other": "the approval {{.Approval}} of session \"{{.Name}}\" still waits for an answer"
+  },
+  {
+    "id": "telegram.notice.memory.ceiling",
+    "description": "A bridge killed with SIGKILL after the kernel counted an out-of-memory kill in its cgroup, whose memory limit is not finite; Name is the session",
+    "other": "the process of session \"{{.Name}}\" was killed with SIGKILL after the kernel counted an out-of-memory kill in its cgroup, which sets no finite memory limit"
+  },
+  {
+    "id": "telegram.notice.memory.ceiling_limit",
+    "description": "A bridge killed with SIGKILL after the kernel counted an out-of-memory kill in its cgroup, whose finite memory limit is Limit in bytes; Name is the session",
+    "other": "the process of session \"{{.Name}}\" reached its memory limit of {{.Limit}} bytes and was killed with SIGKILL after the kernel counted an out-of-memory kill"
+  },
+  {
+    "id": "telegram.notice.notices.held_lost",
+    "description": "Notices held by the quiet window could not be delivered, so the gateway presents them; Count is how many",
+    "one": "{{.Count}} notice held by the quiet window could not be delivered",
+    "other": "{{.Count}} notices held by the quiet window could not be delivered"
+  },
+  {
+    "id": "telegram.notice.issue.task_undelivered",
+    "description": "The task of an issue could not be delivered to its session after Count refusals in a row, so the host opens no session for it again; Issue is the issue reference, Count how many refusals",
+    "one": "task of issue {{.Issue}} not delivered after {{.Count}} attempt, no session will be opened for it again",
+    "other": "task of issue {{.Issue}} not delivered after {{.Count}} attempts, no session will be opened for it again"
+  },
+  {
+    "id": "telegram.notice.notices.undelivered",
+    "description": "Notices that could not be delivered because the gateway's queue was full; Count is how many",
+    "one": "{{.Count}} notice could not be delivered, the gateway's queue was full",
+    "other": "{{.Count}} notices could not be delivered, the gateway's queue was full"
   }
 ]

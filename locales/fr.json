@@ -814,5 +814,93 @@
     "id": "telegram.notice.account.token_exhausted",
     "description": "Une session n'a pas démarré parce que le compte de sa connexion n'a plus de quota dans sa fenêtre en cours ; Name est cette connexion",
     "other": "la session n'a pas démarré : le compte de la connexion « {{.Name}} » n'a plus de quota dans sa fenêtre en cours. Attendez la réinitialisation, ou faites d'une autre connexion la connexion par défaut avec `herrscher connection default <connexion>`."
+  },
+  {
+    "id": "telegram.notice.host.offline",
+    "description": "Un hôte qui répondait à sa vérification de joignabilité ne répond plus ; Host est cet hôte",
+    "other": "l'hôte « {{.Host}} » ne répond plus : ses sessions ne peuvent pas l'atteindre tant qu'il n'est pas revenu. Vérifiez son adresse et qu'il est allumé."
+  },
+  {
+    "id": "telegram.notice.host.exists",
+    "description": "Un hôte nommé Name est déjà enregistré ; Name est cet hôte",
+    "other": "un hôte nommé « {{.Name}} » existe déjà : choisissez un autre nom, ou supprimez-le d'abord"
+  },
+  {
+    "id": "telegram.notice.host.key_mismatch",
+    "description": "La clé donnée pour l'hôte Host ne correspond pas à la clé que l'hôte présente ; Host est cet hôte",
+    "other": "la clé d'hôte donnée pour « {{.Host}} » ne correspond pas à celle qu'il présente"
+  },
+  {
+    "id": "telegram.notice.host.key_weak",
+    "description": "La clé RSA de l'hôte Host est plus courte que le minimum, elle est donc refusée ; Host est cet hôte",
+    "other": "la clé d'hôte de « {{.Host}} » est une clé RSA trop courte pour être approuvée"
+  },
+  {
+    "id": "telegram.notice.host.provision_failed",
+    "description": "L'hôte Host n'a pas pu être provisionné ; Reason est la cause",
+    "other": "l'hôte « {{.Host}} » n'a pas pu être provisionné : {{.Reason}}"
+  },
+  {
+    "id": "telegram.notice.host.key_store_failed",
+    "description": "La clé d'hôte n'a pas pu être écrite dans le fichier known_hosts Path ; Reason est la cause",
+    "other": "la clé d'hôte n'a pas pu être enregistrée dans « {{.Path}} » : {{.Reason}}, la clé n'a donc pas été approuvée"
+  },
+  {
+    "id": "telegram.notice.host.register_failed",
+    "description": "L'hôte Host n'a pas pu être inscrit au registre des hôtes ; Reason est la cause",
+    "other": "l'hôte « {{.Host}} » n'a pas pu être inscrit : {{.Reason}}"
+  },
+  {
+    "id": "telegram.notice.quota.low",
+    "description": "Le compte d'un backend a utilisé la plus grande part de son quota dans sa fenêtre en cours ; Backend et Account l'identifient, Percent est la part utilisée",
+    "other": "le compte « {{.Account}} » de {{.Backend}} a utilisé {{.Percent}} % de son quota dans la fenêtre en cours"
+  },
+  {
+    "id": "telegram.notice.skill.pending",
+    "description": "Une compétence a été apprise et attend sa validation avant d'être partagée ; Key la nomme",
+    "other": "la compétence « {{.Key}} » a été apprise et attend votre validation avant d'être partagée"
+  },
+  {
+    "id": "telegram.notice.mcp.import_tracked",
+    "description": "Refus d'un import MCP depuis un fichier suivi par git, sans l'option de confiance ; From est le fichier",
+    "other": "{{.From}} est suivi par git : il peut porter une commande exécutée au prochain lancement. Relisez-le, puis relancez le même import avec --trust-tracked"
+  },
+  {
+    "id": "telegram.notice.session.checks_red",
+    "description": "Les contrôles de la pull request d'une session sont en échec ; Name est cette session et Number cette pull request",
+    "other": "les contrôles de la pull request n° {{.Number}} de la session « {{.Name}} » sont en échec"
+  },
+  {
+    "id": "telegram.notice.approval.reminder",
+    "description": "Approbation encore en attente de réponse, relayée une fois sur les passerelles de sa session ; Approval est son identifiant et Name la session",
+    "other": "l'approbation {{.Approval}} de la session « {{.Name}} » attend toujours une réponse"
+  },
+  {
+    "id": "telegram.notice.memory.ceiling",
+    "description": "Pont tué par SIGKILL après qu'un arrêt pour manque de mémoire a été compté dans sa cgroup, dont la limite mémoire n'est pas finie ; Name est la session",
+    "other": "le process de la session « {{.Name}} » a été tué par SIGKILL après qu'un arrêt pour manque de mémoire a été compté dans sa cgroup, qui ne fixe pas de limite mémoire finie"
+  },
+  {
+    "id": "telegram.notice.memory.ceiling_limit",
+    "description": "Pont tué par SIGKILL après qu'un arrêt pour manque de mémoire a été compté dans sa cgroup, dont la limite mémoire finie est Limit en octets ; Name est la session",
+    "other": "le process de la session « {{.Name}} » a atteint sa limite mémoire de {{.Limit}} octets et a été tué par SIGKILL après un arrêt pour manque de mémoire compté par le noyau"
+  },
+  {
+    "id": "telegram.notice.notices.held_lost",
+    "description": "Des notifications retenues par la fenêtre silencieuse n'ont pas pu être livrées ; Count est leur nombre",
+    "one": "{{.Count}} notification retenue par la fenêtre silencieuse n'a pas pu être livrée",
+    "other": "{{.Count}} notifications retenues par la fenêtre silencieuse n'ont pas pu être livrées"
+  },
+  {
+    "id": "telegram.notice.issue.task_undelivered",
+    "description": "La tâche d'une issue n'a pas pu être livrée à sa session après Count refus consécutifs, si bien que l'hôte n'ouvre plus de session pour elle ; Issue est la référence de l'issue, Count le nombre de refus",
+    "one": "Tâche de l'issue {{.Issue}} non livrée après {{.Count}} essai, plus aucune session ne sera ouverte pour elle.",
+    "other": "Tâche de l'issue {{.Issue}} non livrée après {{.Count}} essais, plus aucune session ne sera ouverte pour elle."
+  },
+  {
+    "id": "telegram.notice.notices.undelivered",
+    "description": "Notifications qui n'ont pas pu être livrées car la file de la passerelle était pleine ; Count est leur nombre",
+    "one": "{{.Count}} notification n'a pas pu être livrée, la file de la passerelle était pleine.",
+    "other": "{{.Count}} notifications n'ont pas pu être livrées, la file de la passerelle était pleine."
   }
 ]
