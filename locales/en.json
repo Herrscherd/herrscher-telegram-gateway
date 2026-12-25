@@ -863,7 +863,7 @@
   {
     "id": "telegram.notice.mcp.import_tracked",
     "description": "Refusal of an MCP import from a file git tracks, without the trust flag; From is the file",
-    "other": "{{.From}} is tracked by git: it may carry a command that runs at the next start. Read it, then run: herrscher mcp import --from '{{.From}}' --trust-tracked"
+    "other": "{{.From}} is tracked by git: it may carry a command that runs at the next start. Read it, then run the same import again with --trust-tracked"
   },
   {
     "id": "telegram.notice.session.checks_red",

@@ -863,7 +863,7 @@
   {
     "id": "telegram.notice.mcp.import_tracked",
     "description": "Refus d'un import MCP depuis un fichier suivi par git, sans l'option de confiance ; From est le fichier",
-    "other": "{{.From}} est suivi par git : il peut porter une commande exécutée au prochain lancement. Relisez-le, puis lancez : herrscher mcp import --from '{{.From}}' --trust-tracked"
+    "other": "{{.From}} est suivi par git : il peut porter une commande exécutée au prochain lancement. Relisez-le, puis relancez le même import avec --trust-tracked"
   },
   {
     "id": "telegram.notice.session.checks_red",
