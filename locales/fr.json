@@ -863,7 +863,7 @@
   {
     "id": "telegram.notice.mcp.import_tracked",
     "description": "Refus d'un import MCP depuis un fichier suivi par git, sans l'option de confiance ; From est le fichier",
-    "other": "{{.From}} est suivi par git : il peut porter une commande exécutée au prochain lancement. Relisez-le, puis relancez l'import avec --trust-tracked"
+    "other": "{{.From}} est suivi par git : il peut porter une commande exécutée au prochain lancement. Relisez-le, puis relancez herrscher mcp import avec --trust-tracked"
   },
   {
     "id": "telegram.notice.session.checks_red",
@@ -872,8 +872,8 @@
   },
   {
     "id": "telegram.notice.approval.reminder",
-    "description": "Accord encore en attente de réponse, relayé une fois sur les passerelles de sa session ; Approval est son identifiant et Name la session",
-    "other": "l'accord {{.Approval}} de la session « {{.Name}} » attend toujours une réponse : répondez-y avec approve allow ou approve deny"
+    "description": "Approbation encore en attente de réponse, relayée une fois sur les passerelles de sa session ; Approval est son identifiant et Name la session",
+    "other": "l'approbation {{.Approval}} de la session « {{.Name}} » attend toujours une réponse"
   },
   {
     "id": "telegram.notice.memory.ceiling",
