@@ -5,7 +5,7 @@ go 1.27.0
 toolchain go1.27.5
 
 require (
-	github.com/Herrscherd/herrscher-contracts v0.100.0
+	github.com/Herrscherd/herrscher-contracts v0.129.0
 	github.com/Herrscherd/tgctl v0.3.0
 )
 
