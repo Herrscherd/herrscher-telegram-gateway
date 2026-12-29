@@ -57,7 +57,7 @@ func settleSharedMessage(t *testing.T, gateway *Gateway) {
 }
 
 func endAddressee(gateway *Gateway, conv string, outcome contracts.TurnOutcome) {
-	gateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: conv}, contracts.Event{T: eventReply, Done: true, Text: "done", Outcome: outcome})
+	gateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: conv}, contracts.Event{Body: contracts.ReplyEvent{Text: "done", Outcome: outcome}})
 }
 
 func TestTheAckStaysWhileAnotherAddresseeOfTheMessageIsStillPending(t *testing.T) {

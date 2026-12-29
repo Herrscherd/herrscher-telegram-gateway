@@ -13,10 +13,10 @@ func TestTheAckIsClearedWhenAPromptEndsWithoutATurn(t *testing.T) {
 		event contracts.Event
 		late  bool
 	}{
-		"abandoned before the ack":  {event: contracts.Event{T: eventAbandoned}},
-		"reply done before the ack": {event: contracts.Event{T: eventReply, Done: true, Text: "done"}},
-		"abandoned after the ack":   {event: contracts.Event{T: eventAbandoned}, late: true},
-		"reply done after the ack":  {event: contracts.Event{T: eventReply, Done: true, Text: "done"}, late: true},
+		"abandoned before the ack":  {event: contracts.Event{Body: contracts.AbandonedEvent{MessageID: "10"}}},
+		"reply done before the ack": {event: contracts.Event{Body: contracts.ReplyEvent{Text: "done"}}},
+		"abandoned after the ack":   {event: contracts.Event{Body: contracts.AbandonedEvent{MessageID: "10"}}, late: true},
+		"reply done after the ack":  {event: contracts.Event{Body: contracts.ReplyEvent{Text: "done"}}, late: true},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -75,7 +75,7 @@ func TestARefusedNoteIsWithdrawnAndALaterMessageStillBinds(t *testing.T) {
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 	target := gateway.sinkFor(address{chatRef: chatRef{chat: testOwner}})
 
-	gateway.EmitTo(conv, humanAsking("go"))
+	gateway.EmitTo(conv, humanAsking(10, "go"))
 	settle(t, gateway, conv.ID)
 	fake.push(privateText(1, 10, testOwner, "go"))
 	fake.waitCalls(t, "sendMessage", 1)
@@ -101,7 +101,7 @@ func TestARefusedMessageNeverGetsTheAckEmoji(t *testing.T) {
 	gateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
-	gateway.EmitTo(conv, humanAsking("go"))
+	gateway.EmitTo(conv, humanAsking(10, "go"))
 	settle(t, gateway, conv.ID)
 	fake.push(privateText(1, 10, testOwner, "go"))
 	fake.waitCalls(t, "sendMessage", 1)
@@ -131,8 +131,8 @@ func TestTheAckArrivesWhenTheTurnEndsBeforeTheAcceptedJobRuns(t *testing.T) {
 	gateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 	ctrl.during = func() {
-		gateway.EmitTo(conv, humanAsking("go"))
-		gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "done"})
+		gateway.EmitTo(conv, humanAsking(10, "go"))
+		gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
 	}
 
 	fake.push(privateText(1, 10, testOwner, "go"))
@@ -154,8 +154,8 @@ func TestTheFailureEmojiReplacesTheAckWhenTheTurnFailsBeforeTheAcceptedJobRuns(t
 	gateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 	ctrl.during = func() {
-		gateway.EmitTo(conv, humanAsking("go"))
-		gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "done", Outcome: contracts.TurnFailed})
+		gateway.EmitTo(conv, humanAsking(10, "go"))
+		gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done", Outcome: contracts.TurnFailed}})
 	}
 
 	fake.push(privateText(1, 10, testOwner, "go"))
@@ -173,8 +173,8 @@ func TestTheAckIsClearedWhenTheTurnIsAbandonedBeforeTheAcceptedJobRuns(t *testin
 	gateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 	ctrl.during = func() {
-		gateway.EmitTo(conv, humanAsking("go"))
-		gateway.EmitTo(conv, contracts.Event{T: eventAbandoned})
+		gateway.EmitTo(conv, humanAsking(10, "go"))
+		gateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{MessageID: "10"}})
 	}
 
 	fake.push(privateText(1, 10, testOwner, "go"))
@@ -194,10 +194,10 @@ func TestTheTurnAfterAnEarlyDoneGetsItsAck(t *testing.T) {
 
 	fake.push(privateText(1, 10, testOwner, "go"))
 	fake.waitCalls(t, "setMessageReaction", 1)
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "stale"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "stale"}})
 	settle(t, gateway, conv.ID)
-	gateway.EmitTo(conv, humanAsking("go"))
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "working"})
+	gateway.EmitTo(conv, humanAsking(10, "go"))
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working"}})
 	settle(t, gateway, conv.ID)
 
 	fake.waitCalls(t, "setMessageReaction", 3)
@@ -229,9 +229,9 @@ func TestTwoHumanEventsWithoutADoneClearTheAckOfTheFirstTurn(t *testing.T) {
 	fake.push(privateText(2, 11, testOwner, "second"))
 	fake.waitCalls(t, "setMessageReaction", 2)
 	settle(t, gateway, conv.ID)
-	gateway.EmitTo(conv, humanAsking("first"))
-	gateway.EmitTo(conv, humanAsking("second"))
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "done"})
+	gateway.EmitTo(conv, humanAsking(10, "first"))
+	gateway.EmitTo(conv, humanAsking(11, "second"))
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
 	settle(t, gateway, conv.ID)
 
 	for _, messageID := range []int64{10, 11} {

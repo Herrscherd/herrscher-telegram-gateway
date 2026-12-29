@@ -319,7 +319,7 @@ func TestAMessageNamingAnAgentWhoseSignInFailedIsAnsweredByTheHouseUnderItsHeade
 
 	fake.push(privateText(3, 12, testOwner, "@ana review again"))
 	ctrl.waitFor(t, "the message after the failed sign-in", func(c *fakeControl) bool { return len(c.submitted["tg-42-a-ana"]) == 1 })
-	gateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, contracts.Event{T: eventReply, Done: true, Text: "hi"})
+	gateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, contracts.Event{Body: contracts.ReplyEvent{Text: "hi"}})
 
 	sent := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if sent.Text != "ana\nhi" {

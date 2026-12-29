@@ -17,10 +17,10 @@ func TestASinkOpenedBeforeItsVoiceBindsSpeaksThroughTheVoiceOnceBound(t *testing
 	gateway := startGateway(t, fake, nil, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}
 
-	gateway.EmitTo(conv, contracts.Event{T: eventHuman, Who: "ana", Text: "ask"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{Who: "ana", Text: "ask"}})
 	gateway.BindSessionControl(ctrl)
 	fake.waitVoicePoll(t)
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "hi"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "hi"}})
 
 	fake.waitCalls(t, "sendMessage", 1)
 	if house := fake.callsWith(testToken, "sendMessage"); len(house) != 0 {
@@ -38,7 +38,7 @@ func TestAVoiceWhoseTokenCannotSignInSpeaksThroughTheHouseUnderItsHeader(t *test
 	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ghost", refusedToken, contracts.ReplyOnMention)}
 	gateway := startGateway(t, fake, ctrl, nil)
 
-	gateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: "42@ghost"}, contracts.Event{T: eventReply, Done: true, Text: "hi"})
+	gateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: "42@ghost"}, contracts.Event{Body: contracts.ReplyEvent{Text: "hi"}})
 
 	sent := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if sent.Text != "ghost\nhi" {
@@ -58,8 +58,8 @@ func TestAStopInOnePrivateChatInterruptsOnlyTheTokenlessVoiceThatDrafted(t *test
 	gateway := startGateway(t, fake, ctrl, nil)
 	ana := contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}
 	bob := contracts.Conversation{Gateway: gatewayKind, ID: "42@bob"}
-	gateway.EmitTo(ana, contracts.Event{T: eventChunk, Text: "one"})
-	gateway.EmitTo(bob, contracts.Event{T: eventChunk, Text: "two"})
+	gateway.EmitTo(ana, contracts.Event{Body: contracts.ChunkEvent{Text: "one"}})
+	gateway.EmitTo(bob, contracts.Event{Body: contracts.ChunkEvent{Text: "two"}})
 	anaDraft := draftOf(t, fake.waitCalls(t, "sendMessageDraft", 2), "ana")
 
 	before := fake.pollsWith(testToken)
