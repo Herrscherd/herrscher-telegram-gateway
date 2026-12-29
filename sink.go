@@ -183,8 +183,7 @@ func (s *sink) keyOf(messageID int64) ackKey {
 func (s *sink) begin(ctx context.Context, messageID string) {
 	s.endTurn(ctx, "")
 	claimed, found := s.claim(ctx, messageID)
-	askedID, _ := parseMessageID(messageID)
-	s.turn = &turnView{draftID: s.drafts.Add(1), askedID: askedID}
+	s.turn = &turnView{draftID: s.drafts.Add(1), askedID: messageNumber(messageID)}
 	if !found {
 		return
 	}
@@ -192,6 +191,14 @@ func (s *sink) begin(ctx context.Context, messageID string) {
 	if _, waiting := s.awaitingAck[claimed.note]; !waiting {
 		s.hold(ctx, &s.turn.prompt)
 	}
+}
+
+func messageNumber(messageID string) int64 {
+	id, err := parseMessageID(messageID)
+	if err != nil {
+		return 0
+	}
+	return id
 }
 
 func (s *sink) stoppedDraft(draftID int64) bool {
