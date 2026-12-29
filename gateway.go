@@ -121,7 +121,7 @@ func gatewayManifest() contracts.Manifest {
 // otherwise the message is dropped. Only the first binding starts them, and
 // none after Close.
 func (g *Gateway) BindSessionControl(ctrl contracts.SessionControl) {
-	g.startPolling(ctrl, directoryVoices(ctrl))
+	g.startPolling(ctrl, contracts.DirectoryVoices(ctrl, gatewayKind))
 }
 
 func (g *Gateway) startPolling(ctrl contracts.SessionControl, voices []contracts.AgentVoice) {

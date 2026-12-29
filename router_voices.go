@@ -12,14 +12,6 @@ import (
 
 var nameMention = regexp.MustCompile(`(?:^|[^A-Za-z0-9_@-])@([A-Za-z0-9_-]+)`)
 
-func directoryVoices(ctrl contracts.SessionControl) []contracts.AgentVoice {
-	directory, ok := ctrl.(contracts.AgentDirectory)
-	if !ok {
-		return nil
-	}
-	return directory.AgentVoices(gatewayKind)
-}
-
 func voiceNamed(voices []contracts.AgentVoice, agent string) (contracts.AgentVoice, bool) {
 	for _, voice := range voices {
 		if voice.Agent == agent {

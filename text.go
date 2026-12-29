@@ -20,12 +20,10 @@ import (
 var localeFS embed.FS
 
 const (
-	operatorLanguageEnv = "HERRSCHER_LANG"
-	detailArg           = "Detail"
-	detailMaxRunes      = 3000
-	unexpectedKey       = "telegram.notice.unexpected"
-	noDetailKey         = "telegram.notice.no_detail"
-	noticeKeyPrefix     = "telegram.notice."
+	detailMaxRunes  = 3000
+	unexpectedKey   = "telegram.notice.unexpected"
+	noDetailKey     = "telegram.notice.no_detail"
+	noticeKeyPrefix = "telegram.notice."
 )
 
 var errUndeclaredKey = errors.New("undeclared message key")
@@ -57,20 +55,8 @@ func newMessages(lang i18n.Language, log *slog.Logger) (messages, error) {
 	return messages{catalog: catalog, lang: lang, log: log}, nil
 }
 
-func operatorLanguage(raw string, log *slog.Logger) i18n.Language {
-	if raw == "" {
-		return i18n.English
-	}
-	lang, err := i18n.ParseLanguage(raw)
-	if err != nil {
-		log.Warn("HERRSCHER_LANG is not a supported language, the gateway's texts stay in English", "value", raw, "err", err)
-		return i18n.English
-	}
-	return lang
-}
-
 func operatorMessages(log *slog.Logger) (messages, error) {
-	return newMessages(operatorLanguage(os.Getenv(operatorLanguageEnv), log), log)
+	return newMessages(i18n.OperatorLanguage(os.Getenv(i18n.OperatorLanguageEnv), log), log)
 }
 
 func (m messages) resolve(lang i18n.Language) i18n.Language {
@@ -99,7 +85,7 @@ func (m messages) sayIn(lang i18n.Language, key string, params map[string]any) s
 
 func (m messages) notice(lang i18n.Language, notice contracts.Notice) (formatted, error) {
 	if notice.Code == contracts.CodeUnexpected {
-		return m.unexpected(lang, detailOf(notice)), nil
+		return m.unexpected(lang, notice.Detail()), nil
 	}
 	if !slices.Contains(contracts.Codes(), notice.Code) {
 		return plain(unknownNoticeText(notice)), nil
@@ -157,15 +143,6 @@ func (m messages) unexpected(lang i18n.Language, detail string) formatted {
 	}
 	out.span(entityPre, clipRunes(detail, detailMaxRunes), tgctl.Entity{})
 	return out.result()
-}
-
-func detailOf(notice contracts.Notice) string {
-	for _, arg := range notice.Args {
-		if arg.Name() == detailArg {
-			return fmt.Sprint(arg.Value())
-		}
-	}
-	return ""
 }
 
 func clipRunes(text string, limit int) string {
