@@ -238,7 +238,7 @@ func voicesOf(ctrl contracts.SessionControl) []contracts.AgentVoice {
 	if ctrl == nil {
 		return nil
 	}
-	return directoryVoices(ctrl)
+	return contracts.DirectoryVoices(ctrl, gatewayKind)
 }
 
 type addressee struct {
