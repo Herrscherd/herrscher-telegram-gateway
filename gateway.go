@@ -348,7 +348,7 @@ func (g *Gateway) EmitTo(conv contracts.Conversation, event contracts.Event) {
 	}
 	target := g.sinkFor(ref)
 	work := func(ctx context.Context) { target.apply(ctx, event) }
-	if event.T == eventChunk {
+	if _, isChunk := event.Body.(contracts.ChunkEvent); isChunk {
 		g.lanes.offer(g.life(), outboundLane+ref.String(), work)
 		return
 	}

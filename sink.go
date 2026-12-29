@@ -18,11 +18,6 @@ const (
 	retryWaitMax    = 30 * time.Second
 	ackEmoji        = "👀"
 	failedEmoji     = "💔"
-	eventHuman      = "human"
-	eventChunk      = "chunk"
-	eventReset      = "reset"
-	eventAbandoned  = "abandoned"
-	eventReply      = "reply"
 	turnFailedKey   = "telegram.turn.failed"
 	turnStoppedKey  = "telegram.turn.interrupted"
 	turnEmptyKey    = "telegram.turn.empty"
@@ -39,14 +34,14 @@ type notedPrompt struct {
 	accepted bool
 }
 
-func (n notedPrompt) asks(author, text string) bool {
-	return n.author == author && n.text == text
+func (n notedPrompt) isMessage(messageID string) bool {
+	return messageID != "" && formatID(n.id) == messageID
 }
 
 type turnView struct {
 	text      string
 	draftID   int64
-	asked     notedPrompt
+	askedID   int64
 	prompt    notedPrompt
 	live      int64
 	shown     string
@@ -74,28 +69,26 @@ type sink struct {
 func (s *sink) speaker() speaker { return s.voices.speakerAt(s.conv) }
 
 func (s *sink) apply(ctx context.Context, event contracts.Event) {
-	switch event.T {
-	case eventHuman:
-		s.begin(ctx, event.Who, event.Text)
-	case eventChunk:
-		s.chunk(ctx, event.Text)
-	case eventReset:
+	switch body := event.Body.(type) {
+	case contracts.HumanEvent:
+		s.begin(ctx, body.MessageID)
+	case contracts.ChunkEvent:
+		s.chunk(ctx, body.Text)
+	case contracts.ResetEvent:
 		if s.turn != nil {
 			s.turn.text = ""
 		}
-	case eventAbandoned:
-		s.dropAbandoned(ctx, event)
+	case contracts.AbandonedEvent:
+		s.dropAbandoned(ctx, body)
 		s.abandon(ctx)
-	case eventReply:
-		if event.Done {
-			s.finish(ctx, event)
-		}
+	case contracts.ReplyEvent:
+		s.finish(ctx, body)
 	}
 }
 
 func (s *sink) noteUser(ctx context.Context, noted notedPrompt) {
 	s.awaitingAck[noted.note] = ackOutcome{}
-	if s.turn != nil && s.turn.prompt.note == 0 && noted.asks(s.turn.asked.author, s.turn.asked.text) {
+	if s.turn != nil && s.turn.prompt.note == 0 && s.turn.askedID != 0 && noted.id == s.turn.askedID {
 		s.turn.prompt = noted
 		return
 	}
@@ -135,23 +128,23 @@ func (s *sink) forgetUser(noted notedPrompt) {
 	s.prompts = slices.DeleteFunc(s.prompts, func(kept notedPrompt) bool { return kept.note == noted.note })
 }
 
-func (s *sink) dropAbandoned(ctx context.Context, event contracts.Event) {
-	if s.turn != nil || len(s.prompts) == 0 {
-		return
-	}
-	if event.Who != "" || event.Text != "" {
-		if claimed, found := s.claim(ctx, event.Who, event.Text); found {
+func (s *sink) dropAbandoned(ctx context.Context, body contracts.AbandonedEvent) {
+	if body.MessageID != "" {
+		if claimed, found := s.claim(ctx, body.MessageID); found {
 			s.endAck(ctx, &claimed, "")
 		}
+		return
+	}
+	if s.turn != nil || len(s.prompts) == 0 {
 		return
 	}
 	s.endAck(ctx, &s.prompts[0], "")
 	s.prompts = s.prompts[1:]
 }
 
-func (s *sink) claim(ctx context.Context, author, text string) (notedPrompt, bool) {
+func (s *sink) claim(ctx context.Context, messageID string) (notedPrompt, bool) {
 	for index := range s.prompts {
-		if !s.prompts[index].asks(author, text) {
+		if !s.prompts[index].isMessage(messageID) {
 			continue
 		}
 		for skipped := range s.prompts[:index] {
@@ -192,10 +185,11 @@ func (s *sink) keyOf(messageID int64) ackKey {
 	return ackKey{chat: s.conv.chat, message: messageID}
 }
 
-func (s *sink) begin(ctx context.Context, author, text string) {
+func (s *sink) begin(ctx context.Context, messageID string) {
 	s.endTurn(ctx, "")
-	claimed, found := s.claim(ctx, author, text)
-	s.turn = &turnView{draftID: s.drafts.Add(1), asked: notedPrompt{author: author, text: text}}
+	claimed, found := s.claim(ctx, messageID)
+	askedID, _ := parseMessageID(messageID)
+	s.turn = &turnView{draftID: s.drafts.Add(1), askedID: askedID}
 	if !found {
 		return
 	}
@@ -218,7 +212,7 @@ func (s *sink) endTurn(ctx context.Context, emoji string) {
 
 func (s *sink) chunk(ctx context.Context, text string) {
 	if s.turn == nil {
-		s.begin(ctx, "", "")
+		s.begin(ctx, "")
 	}
 	s.turn.text += text
 	if s.now().Before(s.turn.nextFlush) {
@@ -282,8 +276,8 @@ func (s *sink) abandon(ctx context.Context) {
 	s.endTurn(ctx, "")
 }
 
-func (s *sink) finish(ctx context.Context, event contracts.Event) {
-	parts := s.answer(event).split(s.speaker().budget())
+func (s *sink) finish(ctx context.Context, body contracts.ReplyEvent) {
+	parts := s.answer(body).split(s.speaker().budget())
 	shown := turnView{}
 	if s.turn != nil {
 		shown = *s.turn
@@ -299,7 +293,7 @@ func (s *sink) finish(ctx context.Context, event contracts.Event) {
 		}
 		s.send(ctx, s.outgoing(part, replyTo))
 	}
-	emoji := outcomeEmoji(event)
+	emoji := outcomeEmoji(body)
 	s.clearHeadAck(ctx, emoji)
 	s.endTurn(ctx, emoji)
 }
@@ -310,31 +304,31 @@ func (s *sink) clearHeadAck(ctx context.Context, emoji string) {
 	}
 }
 
-func outcomeEmoji(event contracts.Event) string {
-	if event.Outcome == contracts.TurnFailed {
+func outcomeEmoji(body contracts.ReplyEvent) string {
+	if body.Outcome == contracts.TurnFailed {
 		return failedEmoji
 	}
 	return ""
 }
 
-func (s *sink) answer(event contracts.Event) formatted {
+func (s *sink) answer(body contracts.ReplyEvent) formatted {
 	closing := ""
-	switch event.Outcome {
+	switch body.Outcome {
 	case contracts.TurnFailed:
 		closing = s.msgs.say(turnFailedKey, nil)
 	case contracts.TurnInterrupted:
 		closing = s.msgs.say(turnStoppedKey, nil)
 	}
-	body := event.Text
+	text := body.Text
 	switch {
-	case body == "" && closing == "":
-		body = s.msgs.say(turnEmptyKey, nil)
-	case body == "":
-		body = closing
+	case text == "" && closing == "":
+		text = s.msgs.say(turnEmptyKey, nil)
+	case text == "":
+		text = closing
 	case closing != "":
-		body += paragraphBreak + closing
+		text += paragraphBreak + closing
 	}
-	return formatMarkdown(body)
+	return formatMarkdown(text)
 }
 
 func (s *sink) replace(ctx context.Context, shown turnView, part formatted) {
