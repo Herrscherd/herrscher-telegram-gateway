@@ -28,8 +28,6 @@ const (
 
 type notedPrompt struct {
 	id       int64
-	author   string
-	text     string
 	note     uint64
 	accepted bool
 }

@@ -574,7 +574,7 @@ func TestAnAbandonedInputFromElsewhereKeepsTheTelegramPrompt(t *testing.T) {
 	fake.push(privateText(1, 10, testOwner, "first"))
 	ctrl.waitFor(t, "the message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
 	settle(t, gateway, conv.ID)
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{Who: "shan", Text: "typed in the terminal"}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{Who: "shan", Text: "typed in the terminal", MessageID: "99"}})
 	gateway.EmitTo(conv, humanAsking(10, "first"))
 	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
 

@@ -276,7 +276,7 @@ func (r *router) deliver(ctx context.Context, ctrl contracts.SessionControl, con
 	if idErr != nil {
 		return ctrl.Submit(session, inbound)
 	}
-	prompt := notedPrompt{id: messageID, author: inbound.Author, text: inbound.Text, note: r.notes.Add(1)}
+	prompt := notedPrompt{id: messageID, note: r.notes.Add(1)}
 	r.noteUser(ctx, conv, prompt)
 	if ctrl.Submit(session, inbound) {
 		r.accepted(ctx, conv, prompt)
