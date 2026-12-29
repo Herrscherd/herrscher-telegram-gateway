@@ -4,15 +4,17 @@ import (
 	"strings"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/tgctl"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
-func voiceOf(t *testing.T, agent, token string, reply contracts.ReplyRule, channels ...string) contracts.AgentVoice {
+func voiceOf(t *testing.T, agent, token string, reply gateway.ReplyRule, channels ...string) gateway.AgentVoice {
 	t.Helper()
-	voice := contracts.AgentVoice{Agent: agent, Reply: reply, Channels: channels}
+	voice := gateway.AgentVoice{Agent: agent, Reply: reply, Channels: channels}
 	if token != "" {
-		secret, err := contracts.NewBotToken(token)
+		secret, err := gateway.NewBotToken(token)
 		if err != nil {
 			t.Fatalf("token: %v", err)
 		}
@@ -28,11 +30,11 @@ func agentMention(agent string) tgctl.Entity {
 func TestAnAgentWithItsOwnTokenPostsThroughItsOwnBot(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
-	gateway := startGateway(t, fake, ctrl, nil)
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	fake.waitVoicePoll(t)
 
-	if _, err := gateway.Post(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, "hi"); err != nil {
+	if _, err := chatGateway.Post(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, "hi"); err != nil {
 		t.Fatalf("post: %v", err)
 	}
 
@@ -45,10 +47,10 @@ func TestAnAgentWithItsOwnTokenPostsThroughItsOwnBot(t *testing.T) {
 func TestATokenlessAgentPostsThroughTheHouseBotUnderItsHeader(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", "", contracts.ReplyOnMention)}
-	gateway := startGateway(t, fake, ctrl, nil)
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", "", gateway.ReplyOnMention)}
+	chatGateway := startGateway(t, fake, ctrl, nil)
 
-	if _, err := gateway.Post(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, "hi"); err != nil {
+	if _, err := chatGateway.Post(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, "hi"); err != nil {
 		t.Fatalf("post: %v", err)
 	}
 
@@ -61,11 +63,11 @@ func TestATokenlessAgentPostsThroughTheHouseBotUnderItsHeader(t *testing.T) {
 func TestAnAgentReactionGoesThroughItsOwnBot(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
-	gateway := startGateway(t, fake, ctrl, nil)
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	fake.waitVoicePoll(t)
 
-	if err := gateway.React(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, "5", "👍"); err != nil {
+	if err := chatGateway.React(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, "5", "👍"); err != nil {
 		t.Fatalf("react: %v", err)
 	}
 
@@ -77,7 +79,7 @@ func TestAnAgentReactionGoesThroughItsOwnBot(t *testing.T) {
 func TestAVoiceWithItsOwnTokenReceivesItsOwnPrivateMessages(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
 	ctrl.live("tg-42-a-ana", "42@ana")
 	startGateway(t, fake, ctrl, nil)
 
@@ -92,9 +94,9 @@ func TestAVoiceWithItsOwnTokenReceivesItsOwnPrivateMessages(t *testing.T) {
 func TestAFailingAgentTokenIsSkippedAndItsPollNeverRuns(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{
-		voiceOf(t, "ghost", refusedToken, contracts.ReplyOnMention),
-		voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention),
+	ctrl.voices = []gateway.AgentVoice{
+		voiceOf(t, "ghost", refusedToken, gateway.ReplyOnMention),
+		voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention),
 	}
 	startGateway(t, fake, ctrl, nil)
 
@@ -110,8 +112,8 @@ func TestAFailingAgentTokenIsSkippedAndItsPollNeverRuns(t *testing.T) {
 func TestATextMentionOfATokenlessAgentRoutesToItsSessionAsThatAgent(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", "", contracts.ReplyOnMention)}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", "", gateway.ReplyOnMention)}
 	startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	fake.push(inGroup(1, 10, testOwner, "@ana please review"))
@@ -125,8 +127,8 @@ func TestATextMentionOfATokenlessAgentRoutesToItsSessionAsThatAgent(t *testing.T
 func TestANeverAgentIsNotRoutedByText(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", "", contracts.ReplyNever)}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", "", gateway.ReplyNever)}
 	startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	fake.push(inGroup(1, 10, testOwner, "@ana please review"))
@@ -140,8 +142,8 @@ func TestANeverAgentIsNotRoutedByText(t *testing.T) {
 func TestAChannelsAgentTakesEveryMessageOfItsChats(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", "", contracts.ReplyInChannels, "-100500")}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", "", gateway.ReplyInChannels, "-100500")}
 	startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	fake.push(inGroup(1, 10, testOwner, "a plain message"))
@@ -155,10 +157,10 @@ func TestAChannelsAgentTakesEveryMessageOfItsChats(t *testing.T) {
 func TestAnExplicitMentionBeatsAChannelCapture(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	ctrl.voices = []contracts.AgentVoice{
-		voiceOf(t, "ana", "", contracts.ReplyInChannels, "-100500"),
-		voiceOf(t, "bob", "", contracts.ReplyOnMention),
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.voices = []gateway.AgentVoice{
+		voiceOf(t, "ana", "", gateway.ReplyInChannels, "-100500"),
+		voiceOf(t, "bob", "", gateway.ReplyOnMention),
 	}
 	startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
@@ -175,7 +177,7 @@ func TestAnExplicitHouseMentionIsAnsweredAlongsideAReadyChannelAgent(t *testing.
 	ctrl := newFakeControl()
 	ctrl.live("tg-n100500", "-100500")
 	ctrl.live("tg-n100500-a-bob", "-100500@bob")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "bob", "", contracts.ReplyInChannels, "-100500")}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "bob", "", gateway.ReplyInChannels, "-100500")}
 	startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	mention := "@" + testBotName
@@ -193,7 +195,7 @@ func TestAnExplicitHouseMentionAlsoAnswersANamedTokenlessAgentAsOnDiscord(t *tes
 	ctrl := newFakeControl()
 	ctrl.live("tg-n100500", "-100500")
 	ctrl.live("tg-n100500-a-bob", "-100500@bob")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "bob", "", contracts.ReplyOnMention)}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "bob", "", gateway.ReplyOnMention)}
 	startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	house := "@" + testBotName
@@ -214,7 +216,7 @@ func TestAFileRefusedAcrossSeveralTargetsIsExplainedOnce(t *testing.T) {
 	ctrl := newFakeControl()
 	ctrl.live("tg-n100500", "-100500")
 	ctrl.live("tg-n100500-a-bob", "-100500@bob")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "bob", "", contracts.ReplyInChannels, "-100500")}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "bob", "", gateway.ReplyInChannels, "-100500")}
 	startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	mention := "@" + testBotName
@@ -245,8 +247,8 @@ func TestAFileRefusedAcrossSeveralTargetsIsExplainedOnce(t *testing.T) {
 func TestAHouseDropsAMessageThatMentionsOnlyAnAgentBot(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
 	startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	fake.waitVoicePoll(t)
@@ -264,7 +266,7 @@ func TestAnAgentBotAuthoredMessageNeverReachesTheRouter(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
 	startGateway(t, fake, ctrl, map[string]string{allowAllSetting: "1"})
 	fake.waitVoicePoll(t)
 
@@ -283,10 +285,10 @@ func TestAVoiceKeyboardIsPostedByTheHouseAndItsPressRoutesToTheVoice(t *testing.
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-n100500-a-ana", "-100500@ana")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
-	gateway := startGateway(t, fake, ctrl, nil)
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
+	chatGateway := startGateway(t, fake, ctrl, nil)
 
-	if err := gateway.Menu(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "-100500@ana"}, "", "pick one", []contracts.Choice{{Value: "v", Label: "first"}}); err != nil {
+	if err := chatGateway.Menu(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "-100500@ana"}, "", "pick one", []contracts.Choice{{Value: "v", Label: "first"}}); err != nil {
 		t.Fatalf("menu: %v", err)
 	}
 
@@ -309,11 +311,11 @@ func TestAVoiceKeyboardIsPostedByTheHouseAndItsPressRoutesToTheVoice(t *testing.
 func TestClosingTheGatewayStopsEveryAgentPoller(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
-	gateway := startGateway(t, fake, ctrl, nil)
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
+	chatGateway := startGateway(t, fake, ctrl, nil)
 
 	fake.waitVoicePoll(t)
-	if err := gateway.Close(t.Context()); err != nil {
+	if err := chatGateway.Close(t.Context()); err != nil {
 		t.Fatalf("close: %v", err)
 	}
 }
@@ -322,7 +324,7 @@ func TestAnAgentBotsOwnEchoOnItsOwnPollNeverReachesItsSession(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42-a-ana", "42@ana")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
 	startGateway(t, fake, ctrl, map[string]string{allowAllSetting: "1"})
 	fake.waitVoicePoll(t)
 
@@ -340,10 +342,10 @@ func TestAnAgentBotsOwnEchoOnItsOwnPollNeverReachesItsSession(t *testing.T) {
 func TestARejectedTokenChannelsAgentCapturesThroughTheHouse(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ghost", refusedToken, contracts.ReplyInChannels, "-100500")}
-	gateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
-	awaitSettled(t, gateway, "ghost")
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ghost", refusedToken, gateway.ReplyInChannels, "-100500")}
+	chatGateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
+	awaitSettled(t, chatGateway, "ghost")
 
 	fake.push(inGroup(1, 10, testOwner, "a plain message"))
 
@@ -359,7 +361,7 @@ func TestAFileIsFetchedOnceForEveryAddresseeOfTheMessage(t *testing.T) {
 	ctrl := newFakeControl()
 	ctrl.live("tg-n100500", "-100500")
 	ctrl.live("tg-n100500-a-bob", "-100500@bob")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "bob", "", contracts.ReplyInChannels, "-100500")}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "bob", "", gateway.ReplyInChannels, "-100500")}
 	startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	mention := "@" + testBotName

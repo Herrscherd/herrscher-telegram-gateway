@@ -9,8 +9,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/tgctl"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const (
@@ -40,7 +42,7 @@ const (
 type pendingBind struct {
 	token   string
 	author  int64
-	inbound contracts.Inbound
+	inbound gateway.Inbound
 	values  []string
 }
 
@@ -51,7 +53,7 @@ type router struct {
 	menus      *menuTable
 	voices     *voiceBots
 	files      stager
-	ctrl       func() contracts.SessionControl
+	ctrl       func() gateway.SessionControl
 	noteUser   func(ctx context.Context, conv address, noted notedPrompt)
 	accepted   func(ctx context.Context, conv address, noted notedPrompt)
 	forgetUser func(ctx context.Context, conv address, noted notedPrompt)
@@ -204,7 +206,7 @@ func (r *router) handle(ctx context.Context, from origin, msg *tgctl.Message, me
 	}
 }
 
-func (r *router) answer(ctx context.Context, ctrl contracts.SessionControl, msg *tgctl.Message, target addressee, attachments []contracts.Attachment) {
+func (r *router) answer(ctx context.Context, ctrl gateway.SessionControl, msg *tgctl.Message, target addressee, attachments []contracts.Attachment) {
 	conv, text := target.conv, target.text
 	if strings.EqualFold(text, stopCommand) {
 		r.stop(ctx, ctrl, conv)
@@ -213,7 +215,7 @@ func (r *router) answer(ctx context.Context, ctrl contracts.SessionControl, msg 
 	if text == "" && len(attachments) == 0 {
 		return
 	}
-	inbound := contracts.Inbound{
+	inbound := gateway.Inbound{
 		Conversation: contracts.Conversation{Gateway: gatewayKind, ID: conv.String()},
 		Author:       displayName(msg.From),
 		AuthorID:     formatID(msg.From.ID),
@@ -227,18 +229,18 @@ func (r *router) answer(ctx context.Context, ctrl contracts.SessionControl, msg 
 	r.askRepo(ctx, ctrl, conv, msg.From.ID, inbound)
 }
 
-func reachesVoice(voice contracts.AgentVoice, raw string, base chatRef) bool {
+func reachesVoice(voice gateway.AgentVoice, raw string, base chatRef) bool {
 	if namesMentioned(raw, voice.Agent) {
 		return true
 	}
-	return voice.Reply == contracts.ReplyInChannels && channelHas(voice.Channels, base)
+	return voice.Reply == gateway.ReplyInChannels && channelHas(voice.Channels, base)
 }
 
-func voicesOf(ctrl contracts.SessionControl) []contracts.AgentVoice {
+func voicesOf(ctrl gateway.SessionControl) []gateway.AgentVoice {
 	if ctrl == nil {
 		return nil
 	}
-	return contracts.DirectoryVoices(ctrl, gatewayKind)
+	return gateway.DirectoryVoices(ctrl, gatewayKind)
 }
 
 type addressee struct {
@@ -246,7 +248,7 @@ type addressee struct {
 	text string
 }
 
-func (r *router) route(from origin, msg *tgctl.Message, voices []contracts.AgentVoice) []addressee {
+func (r *router) route(from origin, msg *tgctl.Message, voices []gateway.AgentVoice) []addressee {
 	base := conversationOf(msg)
 	if !from.house() {
 		return r.routeOwnVoice(from, msg, base, voices)
@@ -261,7 +263,7 @@ func displayName(from *tgctl.User) string {
 	return from.FirstName
 }
 
-func (r *router) deliver(ctx context.Context, ctrl contracts.SessionControl, conv address, inbound contracts.Inbound) bool {
+func (r *router) deliver(ctx context.Context, ctrl gateway.SessionControl, conv address, inbound gateway.Inbound) bool {
 	session, archived := sessionOf(ctrl, conv)
 	if session == "" {
 		return false
@@ -286,7 +288,7 @@ func (r *router) deliver(ctx context.Context, ctrl contracts.SessionControl, con
 	return false
 }
 
-func sessionOf(ctrl contracts.SessionControl, conv address) (string, bool) {
+func sessionOf(ctrl gateway.SessionControl, conv address) (string, bool) {
 	wanted := conv.String()
 	items := ctrl.Sessions()
 	for index := range items {
@@ -298,7 +300,7 @@ func sessionOf(ctrl contracts.SessionControl, conv address) (string, bool) {
 	return "", false
 }
 
-func (r *router) stop(ctx context.Context, ctrl contracts.SessionControl, conv address) {
+func (r *router) stop(ctx context.Context, ctrl gateway.SessionControl, conv address) {
 	session, _ := sessionOf(ctrl, conv)
 	if session == "" || !ctrl.Interrupt(session) {
 		r.post(ctx, conv, r.msgs.say(stopNoneKey, nil))
@@ -317,7 +319,7 @@ func (r *router) interrupt(conv address) {
 	}
 }
 
-func (r *router) askRepo(ctx context.Context, ctrl contracts.SessionControl, conv address, author int64, inbound contracts.Inbound) {
+func (r *router) askRepo(ctx context.Context, ctrl gateway.SessionControl, conv address, author int64, inbound gateway.Inbound) {
 	repos, err := ctrl.Repos(ctx)
 	if err != nil {
 		r.log.Warn("list repos failed", "err", err)
@@ -351,15 +353,15 @@ func (r *router) askRepo(ctx context.Context, ctrl contracts.SessionControl, con
 	}
 }
 
-func repoValue(repo contracts.RepoRef) string {
+func repoValue(repo gateway.RepoRef) string {
 	if repo.Local {
 		return localPrefix + repo.Name
 	}
 	return remotePrefix + repo.Name
 }
 
-func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, conv address, value string, inbound contracts.Inbound) {
-	spec := contracts.CreateSession{
+func (r *router) bind(ctx context.Context, ctrl gateway.SessionControl, conv address, value string, inbound gateway.Inbound) {
+	spec := gateway.CreateSession{
 		Name:      conv.sessionName(),
 		ChannelID: conv.String(),
 		Gateways:  []string{gatewayKind},
@@ -444,7 +446,7 @@ func (r *router) ownsBind(conv address, token string, from int64) bool {
 	return !found || waiting.token != token || waiting.author == from
 }
 
-func (r *router) pickRepo(ctrl contracts.SessionControl, conv address, token string, picked choice) (string, job) {
+func (r *router) pickRepo(ctrl gateway.SessionControl, conv address, token string, picked choice) (string, job) {
 	r.mu.Lock()
 	waiting, found := r.pending[conv.String()]
 	if found && waiting.token == token {

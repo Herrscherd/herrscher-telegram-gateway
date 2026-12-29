@@ -13,8 +13,10 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/tgctl"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type hangingSignIn struct {
@@ -71,20 +73,20 @@ func unboundGateway(t *testing.T, fake *fakeTelegram, dial func(token string) bo
 	if err != nil {
 		t.Fatalf("build the gateway: %v", err)
 	}
-	gateway, ok := set.Gateway.(*Gateway)
+	chatGateway, ok := set.Gateway.(*Gateway)
 	if !ok {
 		t.Fatalf("gateway is %T", set.Gateway)
 	}
-	gateway.dial = dial
-	return gateway
+	chatGateway.dial = dial
+	return chatGateway
 }
 
-func closeAtCleanup(t *testing.T, gateway *Gateway) {
+func closeAtCleanup(t *testing.T, chatGateway *Gateway) {
 	t.Helper()
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), waitLimit)
 		defer cancel()
-		if err := gateway.Close(ctx); err != nil {
+		if err := chatGateway.Close(ctx); err != nil {
 			t.Errorf("close: %v", err)
 		}
 	})
@@ -94,12 +96,12 @@ func TestTheHouseIsServedWhileAnAgentTokenIsStillSigningIn(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
-	gateway := unboundGateway(t, fake, func(token string) bot {
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
+	chatGateway := unboundGateway(t, fake, func(token string) bot {
 		return hangingSignIn{bot: tgctl.New(token, tgctl.WithBaseURL(fake.server.URL))}
 	}, nil)
-	closeAtCleanup(t, gateway)
-	go gateway.BindSessionControl(ctrl)
+	closeAtCleanup(t, chatGateway)
+	go chatGateway.BindSessionControl(ctrl)
 
 	fake.push(privateText(1, 10, testOwner, "marker"))
 	ctrl.waitFor(t, "the house message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
@@ -108,15 +110,15 @@ func TestTheHouseIsServedWhileAnAgentTokenIsStillSigningIn(t *testing.T) {
 func TestBindSessionControlDoesNotWaitForASignIn(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
-	gateway := unboundGateway(t, fake, func(token string) bot {
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
+	chatGateway := unboundGateway(t, fake, func(token string) bot {
 		return hangingSignIn{bot: tgctl.New(token, tgctl.WithBaseURL(fake.server.URL))}
 	}, nil)
-	gateway.signInWait = 2 * time.Second
-	closeAtCleanup(t, gateway)
+	chatGateway.signInWait = 2 * time.Second
+	closeAtCleanup(t, chatGateway)
 
 	started := time.Now()
-	gateway.BindSessionControl(ctrl)
+	chatGateway.BindSessionControl(ctrl)
 	if elapsed := time.Since(started); elapsed > time.Second {
 		t.Fatalf("the binding waited %s for a sign-in", elapsed)
 	}
@@ -127,16 +129,16 @@ func TestASignInPastItsWindowIsRefusedAndTheAgentFallsBackToTheHouse(t *testing.
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
 	ctrl.live("tg-42-a-ana", "42@ana")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
-	gateway := unboundGateway(t, fake, func(token string) bot {
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
+	chatGateway := unboundGateway(t, fake, func(token string) bot {
 		return hangingSignIn{bot: tgctl.New(token, tgctl.WithBaseURL(fake.server.URL))}
 	}, nil)
-	gateway.signInWait = 20 * time.Millisecond
-	closeAtCleanup(t, gateway)
-	gateway.BindSessionControl(ctrl)
-	awaitSettled(t, gateway, "ana")
+	chatGateway.signInWait = 20 * time.Millisecond
+	closeAtCleanup(t, chatGateway)
+	chatGateway.BindSessionControl(ctrl)
+	awaitSettled(t, chatGateway, "ana")
 
-	if gateway.voices.hasOwn("ana") {
+	if chatGateway.voices.hasOwn("ana") {
 		t.Fatal("a sign-in past its window was admitted")
 	}
 	fake.push(privateText(1, 10, testOwner, "@ana review"))
@@ -146,14 +148,14 @@ func TestASignInPastItsWindowIsRefusedAndTheAgentFallsBackToTheHouse(t *testing.
 func TestCloseDuringASignInReturnsPromptlyAndStopsTheVoice(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
 	entered := make(chan struct{}, 1)
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
-	gateway := unboundGateway(t, fake, func(token string) bot {
+	chatGateway := unboundGateway(t, fake, func(token string) bot {
 		return stuckSignIn{bot: tgctl.New(token, tgctl.WithBaseURL(fake.server.URL)), entered: entered, release: release}
 	}, nil)
-	go gateway.BindSessionControl(ctrl)
+	go chatGateway.BindSessionControl(ctrl)
 	select {
 	case <-entered:
 	case <-time.After(waitLimit):
@@ -164,7 +166,7 @@ func TestCloseDuringASignInReturnsPromptlyAndStopsTheVoice(t *testing.T) {
 	defer cancel()
 	closed := make(chan error, 1)
 	start := time.Now()
-	go func() { closed <- gateway.Close(ctx) }()
+	go func() { closed <- chatGateway.Close(ctx) }()
 	select {
 	case err := <-closed:
 		if elapsed := time.Since(start); err != nil || elapsed > time.Second {
@@ -173,7 +175,7 @@ func TestCloseDuringASignInReturnsPromptlyAndStopsTheVoice(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("close did not return while a sign-in was pending")
 	}
-	if gateway.voices.hasOwn("ana") {
+	if chatGateway.voices.hasOwn("ana") {
 		t.Fatal("a voice was admitted after close")
 	}
 	if polls := fake.callsWith(voiceToken, "getUpdates"); len(polls) != 0 {
@@ -184,14 +186,14 @@ func TestCloseDuringASignInReturnsPromptlyAndStopsTheVoice(t *testing.T) {
 func TestCloseReturnsAtItsDeadlineWhileASignInIgnoresItsContext(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
 	entered := make(chan struct{}, 1)
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
-	gateway := unboundGateway(t, fake, func(token string) bot {
+	chatGateway := unboundGateway(t, fake, func(token string) bot {
 		return deafSignIn{bot: tgctl.New(token, tgctl.WithBaseURL(fake.server.URL)), entered: entered, release: release}
 	}, nil)
-	go gateway.BindSessionControl(ctrl)
+	go chatGateway.BindSessionControl(ctrl)
 	select {
 	case <-entered:
 	case <-time.After(waitLimit):
@@ -202,7 +204,7 @@ func TestCloseReturnsAtItsDeadlineWhileASignInIgnoresItsContext(t *testing.T) {
 	defer cancel()
 	closed := make(chan error, 1)
 	start := time.Now()
-	go func() { closed <- gateway.Close(ctx) }()
+	go func() { closed <- chatGateway.Close(ctx) }()
 	select {
 	case err := <-closed:
 		if elapsed := time.Since(start); err == nil || elapsed > 2*time.Second {
@@ -217,12 +219,12 @@ func TestAnAddressedMessageInAnotherChatIsSubmittedWhileAnAgentSignInHangs(t *te
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
-	gateway := unboundGateway(t, fake, func(token string) bot {
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
+	chatGateway := unboundGateway(t, fake, func(token string) bot {
 		return hangingSignIn{bot: tgctl.New(token, tgctl.WithBaseURL(fake.server.URL))}
 	}, map[string]string{chatsSetting: "-100500"})
-	closeAtCleanup(t, gateway)
-	go gateway.BindSessionControl(ctrl)
+	closeAtCleanup(t, chatGateway)
+	go chatGateway.BindSessionControl(ctrl)
 
 	batch := make([]tgctl.Update, 0, laneDepth+3)
 	for index := range laneDepth + 2 {
@@ -242,24 +244,24 @@ type pendingSignIn struct {
 	release func()
 }
 
-func signingInGateway(t *testing.T, fake *fakeTelegram, ctrl *fakeControl, voices []contracts.AgentVoice, settings map[string]string) pendingSignIn {
+func signingInGateway(t *testing.T, fake *fakeTelegram, ctrl *fakeControl, voices []gateway.AgentVoice, settings map[string]string) pendingSignIn {
 	t.Helper()
 	ctrl.voices = voices
 	entered := make(chan struct{}, 1)
 	release := make(chan struct{})
-	gateway := unboundGateway(t, fake, func(token string) bot {
+	chatGateway := unboundGateway(t, fake, func(token string) bot {
 		return stuckSignIn{bot: tgctl.New(token, tgctl.WithBaseURL(fake.server.URL)), entered: entered, release: release}
 	}, settings)
-	closeAtCleanup(t, gateway)
+	closeAtCleanup(t, chatGateway)
 	releaseSignIn := sync.OnceFunc(func() { close(release) })
 	t.Cleanup(releaseSignIn)
-	go gateway.BindSessionControl(ctrl)
+	go chatGateway.BindSessionControl(ctrl)
 	select {
 	case <-entered:
 	case <-time.After(waitLimit):
 		t.Fatal("the sign-in never started")
 	}
-	return pendingSignIn{gateway: gateway, release: releaseSignIn}
+	return pendingSignIn{gateway: chatGateway, release: releaseSignIn}
 }
 
 func namingAgentWhileSigningIn(t *testing.T) (*fakeTelegram, *fakeControl, *Gateway, func()) {
@@ -268,14 +270,14 @@ func namingAgentWhileSigningIn(t *testing.T) (*fakeTelegram, *fakeControl, *Gate
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
 	ctrl.live("tg-42-a-ana", "42@ana")
-	signing := signingInGateway(t, fake, ctrl, []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}, nil)
+	signing := signingInGateway(t, fake, ctrl, []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}, nil)
 	return fake, ctrl, signing.gateway, signing.release
 }
 
-func awaitSettled(t *testing.T, gateway *Gateway, agent string) {
+func awaitSettled(t *testing.T, chatGateway *Gateway, agent string) {
 	t.Helper()
 	deadline := time.Now().Add(waitLimit)
-	for gateway.voices.signingIn(agent) {
+	for chatGateway.voices.signingIn(agent) {
 		if time.Now().After(deadline) {
 			t.Fatalf("the sign-in of %s never settled", agent)
 		}
@@ -310,16 +312,16 @@ func TestAMessageNamingAnAgentStillSigningInIsDroppedWithoutASessionOrHeader(t *
 }
 
 func TestAMessageNamingAnAgentWhoseSignInFailedIsAnsweredByTheHouseUnderItsHeader(t *testing.T) {
-	fake, ctrl, gateway, releaseSignIn := namingAgentWhileSigningIn(t)
+	fake, ctrl, chatGateway, releaseSignIn := namingAgentWhileSigningIn(t)
 
 	fake.push(privateText(1, 10, testOwner, "@ana review"), privateText(2, 11, testOwner, "marker"))
 	ctrl.waitFor(t, "the marker", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
 	releaseSignIn()
-	awaitSettled(t, gateway, "ana")
+	awaitSettled(t, chatGateway, "ana")
 
 	fake.push(privateText(3, 12, testOwner, "@ana review again"))
 	ctrl.waitFor(t, "the message after the failed sign-in", func(c *fakeControl) bool { return len(c.submitted["tg-42-a-ana"]) == 1 })
-	gateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, contracts.Event{Body: contracts.ReplyEvent{Text: "hi"}})
+	chatGateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}, contracts.Event{Body: contracts.ReplyEvent{Text: "hi"}})
 
 	sent := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if sent.Text != "ana\nhi" {
@@ -327,7 +329,7 @@ func TestAMessageNamingAnAgentWhoseSignInFailedIsAnsweredByTheHouseUnderItsHeade
 	}
 }
 
-func pendingGroupGateway(t *testing.T, voices []contracts.AgentVoice) (*fakeTelegram, *fakeControl) {
+func pendingGroupGateway(t *testing.T, voices []gateway.AgentVoice) (*fakeTelegram, *fakeControl) {
 	t.Helper()
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
@@ -340,9 +342,9 @@ func pendingGroupGateway(t *testing.T, voices []contracts.AgentVoice) (*fakeTele
 }
 
 func TestAReadyTokenlessAgentAnswersAMessageThatAlsoNamesAPendingAgent(t *testing.T) {
-	fake, ctrl := pendingGroupGateway(t, []contracts.AgentVoice{
-		voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention),
-		voiceOf(t, "bob", "", contracts.ReplyOnMention),
+	fake, ctrl := pendingGroupGateway(t, []gateway.AgentVoice{
+		voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention),
+		voiceOf(t, "bob", "", gateway.ReplyOnMention),
 	})
 
 	fake.push(inGroup(1, 10, testOwner, "@ana @bob hello"))
@@ -350,8 +352,8 @@ func TestAReadyTokenlessAgentAnswersAMessageThatAlsoNamesAPendingAgent(t *testin
 }
 
 func TestAnExplicitHouseMentionIsAnsweredInAChannelHeldByAPendingAgent(t *testing.T) {
-	fake, ctrl := pendingGroupGateway(t, []contracts.AgentVoice{
-		voiceOf(t, "ana", voiceToken, contracts.ReplyInChannels, "-100500"),
+	fake, ctrl := pendingGroupGateway(t, []gateway.AgentVoice{
+		voiceOf(t, "ana", voiceToken, gateway.ReplyInChannels, "-100500"),
 	})
 
 	fake.push(inGroup(1, 10, testOwner, "@"+testBotName+" hello"))
@@ -359,9 +361,9 @@ func TestAnExplicitHouseMentionIsAnsweredInAChannelHeldByAPendingAgent(t *testin
 }
 
 func TestAReadyChannelAgentCapturesAChatThatAPendingAgentAlsoHolds(t *testing.T) {
-	fake, ctrl := pendingGroupGateway(t, []contracts.AgentVoice{
-		voiceOf(t, "ana", voiceToken, contracts.ReplyInChannels, "-100500"),
-		voiceOf(t, "bob", "", contracts.ReplyInChannels, "-100500"),
+	fake, ctrl := pendingGroupGateway(t, []gateway.AgentVoice{
+		voiceOf(t, "ana", voiceToken, gateway.ReplyInChannels, "-100500"),
+		voiceOf(t, "bob", "", gateway.ReplyInChannels, "-100500"),
 	})
 
 	fake.push(inGroup(1, 10, testOwner, "hello there"))
@@ -369,8 +371,8 @@ func TestAReadyChannelAgentCapturesAChatThatAPendingAgentAlsoHolds(t *testing.T)
 }
 
 func TestAPendingAgentWithReplyNeverHoldsNothingBack(t *testing.T) {
-	fake, ctrl := pendingGroupGateway(t, []contracts.AgentVoice{
-		voiceOf(t, "ana", voiceToken, contracts.ReplyNever, "-100500"),
+	fake, ctrl := pendingGroupGateway(t, []gateway.AgentVoice{
+		voiceOf(t, "ana", voiceToken, gateway.ReplyNever, "-100500"),
 	})
 
 	reply := inGroup(1, 10, testOwner, "@ana hello there")
@@ -382,10 +384,10 @@ func TestAPendingAgentWithReplyNeverHoldsNothingBack(t *testing.T) {
 func TestTwoAgentsSharingATokenOrTheHouseBotSkipTheDuplicateOnce(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{
-		voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention),
-		voiceOf(t, "bob", voiceToken, contracts.ReplyOnMention),
-		voiceOf(t, "carl", testToken, contracts.ReplyOnMention),
+	ctrl.voices = []gateway.AgentVoice{
+		voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention),
+		voiceOf(t, "bob", voiceToken, gateway.ReplyOnMention),
+		voiceOf(t, "carl", testToken, gateway.ReplyOnMention),
 	}
 	var logs syncBuffer
 	cfg := contracts.PluginConfig{Settings: map[string]string{tokenSetting: testToken, ownerSetting: "42"}}
@@ -393,19 +395,19 @@ func TestTwoAgentsSharingATokenOrTheHouseBotSkipTheDuplicateOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build the gateway: %v", err)
 	}
-	gateway, ok := set.Gateway.(*Gateway)
+	chatGateway, ok := set.Gateway.(*Gateway)
 	if !ok {
 		t.Fatalf("gateway is %T", set.Gateway)
 	}
-	closeAtCleanup(t, gateway)
+	closeAtCleanup(t, chatGateway)
 
-	go gateway.BindSessionControl(ctrl)
+	go chatGateway.BindSessionControl(ctrl)
 	awaitLog(t, &logs, "agent bot skipped", 2)
 
-	if gateway.voices.hasOwn("ana") == gateway.voices.hasOwn("bob") {
-		t.Fatalf("two voices sharing one token: ana=%v bob=%v, want exactly one", gateway.voices.hasOwn("ana"), gateway.voices.hasOwn("bob"))
+	if chatGateway.voices.hasOwn("ana") == chatGateway.voices.hasOwn("bob") {
+		t.Fatalf("two voices sharing one token: ana=%v bob=%v, want exactly one", chatGateway.voices.hasOwn("ana"), chatGateway.voices.hasOwn("bob"))
 	}
-	if gateway.voices.hasOwn("carl") {
+	if chatGateway.voices.hasOwn("carl") {
 		t.Fatal("a voice whose token is the house bot's was registered")
 	}
 	if skipped := strings.Count(logs.String(), "agent bot skipped"); skipped != 2 {
@@ -438,7 +440,7 @@ func (b *syncBuffer) String() string {
 func TestASignInFailureNeverPutsTheTokenInTheLogs(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ghost", refusedToken, contracts.ReplyOnMention)}
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ghost", refusedToken, gateway.ReplyOnMention)}
 	unreachable := httptest.NewServer(http.NotFoundHandler())
 	unreachable.Close()
 	var logs syncBuffer
@@ -447,14 +449,14 @@ func TestASignInFailureNeverPutsTheTokenInTheLogs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build the gateway: %v", err)
 	}
-	gateway, ok := set.Gateway.(*Gateway)
+	chatGateway, ok := set.Gateway.(*Gateway)
 	if !ok {
 		t.Fatalf("gateway is %T", set.Gateway)
 	}
-	gateway.dial = func(token string) bot { return tgctl.New(token, tgctl.WithBaseURL(unreachable.URL)) }
-	closeAtCleanup(t, gateway)
+	chatGateway.dial = func(token string) bot { return tgctl.New(token, tgctl.WithBaseURL(unreachable.URL)) }
+	closeAtCleanup(t, chatGateway)
 
-	go gateway.BindSessionControl(ctrl)
+	go chatGateway.BindSessionControl(ctrl)
 	awaitLog(t, &logs, "agent bot skipped", 1)
 
 	for _, secret := range []string{refusedToken, "refused-token"} {

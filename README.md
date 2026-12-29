@@ -38,7 +38,7 @@ interchangeable.
 | `allow_all_users` | `TELEGRAM_ALLOW_ALL_USERS` | off | let anyone who can reach the bot make it act |
 | `agent` | `TELEGRAM_AGENT` | | the persona every session runs as |
 
-Ports implemented: `Gateway`, `GatewayCloser`, `NoticeSink`, `EventSink`,
+Ports implemented: `Gateway`, `gateway.Closer`, `NoticeSink`, `EventSink`,
 `RoutedEventSink`, `SessionControlReceiver`, `Prober`. The plugin also carries a
 health probe (`getMe`) the host runs without a live instance.
 

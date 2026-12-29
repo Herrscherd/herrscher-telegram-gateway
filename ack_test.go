@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func TestTheAckIsClearedWhenAPromptEndsWithoutATurn(t *testing.T) {
@@ -23,19 +24,19 @@ func TestTheAckIsClearedWhenAPromptEndsWithoutATurn(t *testing.T) {
 			fake := newFakeTelegram(t)
 			ctrl := &emittingControl{fakeControl: newFakeControl()}
 			ctrl.live("tg-42", "42")
-			gateway := startGateway(t, fake, ctrl, nil)
+			chatGateway := startGateway(t, fake, ctrl, nil)
 			conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 			ctrl.during = func() {}
 			if !tc.late {
-				ctrl.during = func() { gateway.EmitTo(conv, tc.event) }
+				ctrl.during = func() { chatGateway.EmitTo(conv, tc.event) }
 			}
 
 			fake.push(privateText(1, 10, testOwner, "go"))
 			fake.waitCalls(t, "setMessageReaction", 1)
 			if tc.late {
-				gateway.EmitTo(conv, tc.event)
+				chatGateway.EmitTo(conv, tc.event)
 			}
-			settle(t, gateway, conv.ID)
+			settle(t, chatGateway, conv.ID)
 			assertAckCleared(t, fake, 10)
 		})
 	}
@@ -59,7 +60,7 @@ type refusingControl struct {
 	refusing atomic.Bool
 }
 
-func (c *refusingControl) Submit(name string, in contracts.Inbound) bool {
+func (c *refusingControl) Submit(name string, in gateway.Inbound) bool {
 	if c.refusing.Load() {
 		return false
 	}
@@ -71,15 +72,15 @@ func TestARefusedNoteIsWithdrawnAndALaterMessageStillBinds(t *testing.T) {
 	ctrl := &refusingControl{fakeControl: newFakeControl()}
 	ctrl.live("tg-42", "42")
 	ctrl.refusing.Store(true)
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
-	target := gateway.sinkFor(address{chatRef: chatRef{chat: testOwner}})
+	target := chatGateway.sinkFor(address{chatRef: chatRef{chat: testOwner}})
 
-	gateway.EmitTo(conv, humanAsking(10, "go"))
-	settle(t, gateway, conv.ID)
+	chatGateway.EmitTo(conv, humanAsking(10, "go"))
+	settle(t, chatGateway, conv.ID)
 	fake.push(privateText(1, 10, testOwner, "go"))
 	fake.waitCalls(t, "sendMessage", 1)
-	settle(t, gateway, conv.ID)
+	settle(t, chatGateway, conv.ID)
 	if len(target.prompts) != 0 || target.turn == nil || target.turn.prompt.id != 0 {
 		t.Fatalf("a refused note is still bound: prompts %+v, turn %+v", target.prompts, target.turn)
 	}
@@ -98,14 +99,14 @@ func TestARefusedMessageNeverGetsTheAckEmoji(t *testing.T) {
 	ctrl := &refusingControl{fakeControl: newFakeControl()}
 	ctrl.live("tg-42", "42")
 	ctrl.refusing.Store(true)
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
-	gateway.EmitTo(conv, humanAsking(10, "go"))
-	settle(t, gateway, conv.ID)
+	chatGateway.EmitTo(conv, humanAsking(10, "go"))
+	settle(t, chatGateway, conv.ID)
 	fake.push(privateText(1, 10, testOwner, "go"))
 	fake.waitCalls(t, "sendMessage", 1)
-	settle(t, gateway, conv.ID)
+	settle(t, chatGateway, conv.ID)
 	for _, call := range fake.callsTo("setMessageReaction") {
 		if reaction := decodeCall[reactionCall](t, call); len(reaction.Reaction) == 1 && reaction.Reaction[0].Emoji == ackEmoji {
 			t.Fatalf("a refused message got the ack emoji: %+v", reaction)
@@ -119,7 +120,7 @@ type emittingControl struct {
 	during func()
 }
 
-func (c *emittingControl) Submit(name string, in contracts.Inbound) bool {
+func (c *emittingControl) Submit(name string, in gateway.Inbound) bool {
 	c.during()
 	return c.fakeControl.Submit(name, in)
 }
@@ -128,11 +129,11 @@ func TestTheAckArrivesWhenTheTurnEndsBeforeTheAcceptedJobRuns(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := &emittingControl{fakeControl: newFakeControl()}
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 	ctrl.during = func() {
-		gateway.EmitTo(conv, humanAsking(10, "go"))
-		gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
+		chatGateway.EmitTo(conv, humanAsking(10, "go"))
+		chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
 	}
 
 	fake.push(privateText(1, 10, testOwner, "go"))
@@ -151,11 +152,11 @@ func TestTheFailureEmojiReplacesTheAckWhenTheTurnFailsBeforeTheAcceptedJobRuns(t
 	fake := newFakeTelegram(t)
 	ctrl := &emittingControl{fakeControl: newFakeControl()}
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 	ctrl.during = func() {
-		gateway.EmitTo(conv, humanAsking(10, "go"))
-		gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done", Outcome: contracts.TurnFailed}})
+		chatGateway.EmitTo(conv, humanAsking(10, "go"))
+		chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done", Outcome: contracts.TurnFailed}})
 	}
 
 	fake.push(privateText(1, 10, testOwner, "go"))
@@ -170,11 +171,11 @@ func TestTheAckIsClearedWhenTheTurnIsAbandonedBeforeTheAcceptedJobRuns(t *testin
 	fake := newFakeTelegram(t)
 	ctrl := &emittingControl{fakeControl: newFakeControl()}
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 	ctrl.during = func() {
-		gateway.EmitTo(conv, humanAsking(10, "go"))
-		gateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{MessageID: "10"}})
+		chatGateway.EmitTo(conv, humanAsking(10, "go"))
+		chatGateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{MessageID: "10"}})
 	}
 
 	fake.push(privateText(1, 10, testOwner, "go"))
@@ -189,16 +190,16 @@ func TestTheTurnAfterAnEarlyDoneGetsItsAck(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
 	fake.push(privateText(1, 10, testOwner, "go"))
 	fake.waitCalls(t, "setMessageReaction", 1)
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "stale"}})
-	settle(t, gateway, conv.ID)
-	gateway.EmitTo(conv, humanAsking(10, "go"))
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working"}})
-	settle(t, gateway, conv.ID)
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "stale"}})
+	settle(t, chatGateway, conv.ID)
+	chatGateway.EmitTo(conv, humanAsking(10, "go"))
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working"}})
+	settle(t, chatGateway, conv.ID)
 
 	fake.waitCalls(t, "setMessageReaction", 3)
 	var emojis []string
@@ -222,17 +223,17 @@ func TestTwoHumanEventsWithoutADoneClearTheAckOfTheFirstTurn(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
 	fake.push(privateText(1, 10, testOwner, "first"))
 	fake.push(privateText(2, 11, testOwner, "second"))
 	fake.waitCalls(t, "setMessageReaction", 2)
-	settle(t, gateway, conv.ID)
-	gateway.EmitTo(conv, humanAsking(10, "first"))
-	gateway.EmitTo(conv, humanAsking(11, "second"))
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
-	settle(t, gateway, conv.ID)
+	settle(t, chatGateway, conv.ID)
+	chatGateway.EmitTo(conv, humanAsking(10, "first"))
+	chatGateway.EmitTo(conv, humanAsking(11, "second"))
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
+	settle(t, chatGateway, conv.ID)
 
 	for _, messageID := range []int64{10, 11} {
 		if got := lastReactionOn(t, fake, messageID); len(got.Reaction) != 0 {
