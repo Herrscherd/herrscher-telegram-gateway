@@ -194,11 +194,11 @@ func (s *sink) begin(ctx context.Context, messageID string) {
 }
 
 func messageNumber(messageID string) int64 {
-	id, err := parseMessageID(messageID)
+	number, err := parseMessageID(messageID)
 	if err != nil {
 		return 0
 	}
-	return id
+	return number
 }
 
 func (s *sink) stoppedDraft(draftID int64) bool {
