@@ -30,8 +30,8 @@ func pressOn(updateID, from int64, on *tgctl.Message, data string) tgctl.Update 
 	return tgctl.Update{UpdateID: updateID, CallbackQuery: &tgctl.CallbackQuery{ID: "q" + formatID(updateID), From: tgctl.User{ID: from}, Message: on, Data: data}}
 }
 
-func humanAsking(text string) contracts.Event {
-	return contracts.Event{T: eventHuman, Who: "ana", Text: text}
+func humanAsking(messageID int64, text string) contracts.Event {
+	return contracts.Event{Body: contracts.HumanEvent{Who: "ana", Text: text, MessageID: formatID(messageID)}}
 }
 
 func laneKeys(gateway *Gateway) []string {
@@ -240,8 +240,8 @@ func TestStopInterruptsOnlyTheTurnStillRunning(t *testing.T) {
 		return tgctl.Update{UpdateID: updateID, StoppedMessageGeneration: &tgctl.GenerationStopped{Chat: tgctl.Chat{ID: chatID, Type: chatTypePrivate}, DraftID: draftID}}
 	}
 
-	gateway.EmitTo(conv, contracts.Event{T: eventHuman})
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "working"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working"}})
 	drafted := decodeCall[tgctl.MessageDraft](t, fake.waitCalls(t, "sendMessageDraft", 1)[0])
 	fake.push(stop(1, testOwner, drafted.DraftID-1), stop(2, 7, drafted.DraftID), stop(3, testOwner, drafted.DraftID))
 	ctrl.waitFor(t, "the interrupt", func(c *fakeControl) bool { return len(c.interrupted) > 0 })
@@ -264,13 +264,20 @@ func TestEachTurnRepliesToTheMessageThatStartedIt(t *testing.T) {
 
 	fake.push(privateText(1, 10, testOwner, "first"))
 	ctrl.waitFor(t, "the first message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
-	gateway.EmitTo(conv, humanAsking("first"))
+	gateway.EmitTo(conv, humanAsking(10, "first"))
 	fake.push(privateText(2, 11, testOwner, "refused by the budget"), privateText(3, 12, testOwner, "second"), privateText(4, 13, testOwner, "third"))
 	ctrl.waitFor(t, "the queued messages", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 4 })
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "answer one"})
-	for _, asked := range []string{"second", "from the terminal", "third"} {
-		gateway.EmitTo(conv, humanAsking(asked))
-		gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "answer to " + asked})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "answer one"}})
+	for _, asked := range []struct {
+		messageID int64
+		text      string
+	}{{12, "second"}, {0, "from the terminal"}, {13, "third"}} {
+		if asked.messageID == 0 {
+			gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{Who: "shan", Text: asked.text}})
+		} else {
+			gateway.EmitTo(conv, humanAsking(asked.messageID, asked.text))
+		}
+		gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "answer to " + asked.text}})
 	}
 
 	sent := fake.waitCalls(t, "sendMessage", 4)
@@ -298,9 +305,9 @@ func TestARetypedPromptAfterAnAbandonedCopyRepliesToTheNewOne(t *testing.T) {
 	fake.push(privateText(1, 10, testOwner, "continue"), privateText(2, 11, testOwner, "continue"))
 	ctrl.waitFor(t, "both copies", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 2 })
 	settle(t, gateway, conv.ID)
-	gateway.EmitTo(conv, contracts.Event{T: eventAbandoned})
-	gateway.EmitTo(conv, humanAsking("continue"))
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "going on"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{MessageID: "10"}})
+	gateway.EmitTo(conv, humanAsking(11, "continue"))
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "going on"}})
 
 	answer := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if answer.ReplyParameters == nil || answer.ReplyParameters.MessageID != 11 {
@@ -315,13 +322,13 @@ func TestAPrivateTurnStreamsADraftThenRepliesWithEntities(t *testing.T) {
 	gateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
-	gateway.EmitTo(conv, humanAsking("go"))
+	gateway.EmitTo(conv, humanAsking(10, "go"))
 	settle(t, gateway, conv.ID)
 	fake.push(privateText(1, 10, testOwner, "go"))
 	ctrl.waitFor(t, "the message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
 	fake.waitCalls(t, "setMessageReaction", 1)
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "working on **it**"})
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "Done with **it**"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working on **it**"}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "Done with **it**"}})
 
 	drafted := decodeCall[tgctl.MessageDraft](t, fake.waitCalls(t, "sendMessageDraft", 1)[0])
 	if drafted.Text != "working on it" || !drafted.CanStop || drafted.DraftID == 0 {
@@ -378,16 +385,16 @@ func TestADraftIsSentAtMostOncePerInterval(t *testing.T) {
 	gateway.now = clock.read
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
-	gateway.EmitTo(conv, contracts.Event{T: eventHuman})
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "a"})
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "b"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "a"}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "b"}})
 	settle(t, gateway, conv.ID)
 	clock.advance(draftInterval - time.Millisecond)
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "c"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "c"}})
 	settle(t, gateway, conv.ID)
 	clock.advance(time.Millisecond)
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "d"})
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "abcd"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "d"}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "abcd"}})
 	fake.waitCalls(t, "sendMessage", 1)
 
 	drafts := fake.callsTo("sendMessageDraft")
@@ -401,9 +408,9 @@ func TestAGroupTurnEditsOneLiveMessageAndSaysWhenItFailed(t *testing.T) {
 	gateway := startGateway(t, fake, nil, map[string]string{chatsSetting: "-100500"})
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "-100500:7"}
 
-	gateway.EmitTo(conv, contracts.Event{T: eventHuman})
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "partial"})
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Outcome: contracts.TurnFailed, Text: "half an answer"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "partial"}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Outcome: contracts.TurnFailed, Text: "half an answer"}})
 
 	live := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if live.Text != "partial" || live.ThreadID != 7 || live.ChatID != testGroup {
@@ -420,12 +427,12 @@ func TestAGroupAnswerAlreadyShownIsNotPostedTwice(t *testing.T) {
 	gateway := startGateway(t, fake, nil, map[string]string{chatsSetting: "-100500"})
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "-100500"}
 
-	gateway.EmitTo(conv, contracts.Event{T: eventHuman})
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "Done."})
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "Done."})
-	gateway.EmitTo(conv, contracts.Event{T: eventHuman})
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "Second."})
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "Second"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "Done."}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "Done."}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "Second."}})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "Second"}})
 	fake.waitCalls(t, "editMessageText", 1)
 
 	var texts []string
@@ -567,9 +574,9 @@ func TestAnAbandonedInputFromElsewhereKeepsTheTelegramPrompt(t *testing.T) {
 	fake.push(privateText(1, 10, testOwner, "first"))
 	ctrl.waitFor(t, "the message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
 	settle(t, gateway, conv.ID)
-	gateway.EmitTo(conv, contracts.Event{T: eventAbandoned, Who: "shan", Text: "typed in the terminal"})
-	gateway.EmitTo(conv, humanAsking("first"))
-	gateway.EmitTo(conv, contracts.Event{T: eventReply, Done: true, Text: "done"})
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{Who: "shan", Text: "typed in the terminal"}})
+	gateway.EmitTo(conv, humanAsking(10, "first"))
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
 
 	answer := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if answer.ReplyParameters == nil || answer.ReplyParameters.MessageID != 10 {

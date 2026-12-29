@@ -129,17 +129,12 @@ func (s *sink) forgetUser(noted notedPrompt) {
 }
 
 func (s *sink) dropAbandoned(ctx context.Context, body contracts.AbandonedEvent) {
-	if body.MessageID != "" {
-		if claimed, found := s.claim(ctx, body.MessageID); found {
-			s.endAck(ctx, &claimed, "")
-		}
+	index := slices.IndexFunc(s.prompts, func(queued notedPrompt) bool { return queued.isMessage(body.MessageID) })
+	if index < 0 {
 		return
 	}
-	if s.turn != nil || len(s.prompts) == 0 {
-		return
-	}
-	s.endAck(ctx, &s.prompts[0], "")
-	s.prompts = s.prompts[1:]
+	s.endAck(ctx, &s.prompts[index], "")
+	s.prompts = slices.Delete(s.prompts, index, index+1)
 }
 
 func (s *sink) claim(ctx context.Context, messageID string) (notedPrompt, bool) {

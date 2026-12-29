@@ -16,8 +16,8 @@ func TestADraftOfAFreshProcessNeverReusesAnIdOfAnEarlierOne(t *testing.T) {
 	gateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
-	gateway.EmitTo(conv, humanAsking("go"))
-	gateway.EmitTo(conv, contracts.Event{T: eventChunk, Text: "working"})
+	gateway.EmitTo(conv, humanAsking(10, "go"))
+	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working"}})
 
 	drafted := decodeCall[tgctl.MessageDraft](t, fake.waitCalls(t, "sendMessageDraft", 1)[0])
 	if drafted.DraftID < started.UnixMilli() {
