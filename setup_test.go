@@ -12,6 +12,7 @@ import (
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/herrscher-contracts/i18n/i18ntest"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
 type setupSite struct {
@@ -31,14 +32,14 @@ func (s *setupSite) getJSON(_ context.Context, address string, header http.Heade
 }
 
 func TestTheRegisteredSetupIsValid(t *testing.T) {
-	plugins := contracts.Default.Plugins()
+	plugins := plugin.Default.Plugins()
 	found := false
 	for index := range plugins {
 		if plugins[index].Manifest.Kind != gatewayKind {
 			continue
 		}
 		found = plugins[index].Setup != nil
-		if err := contracts.ValidateSetup(&plugins[index]); err != nil {
+		if err := plugin.ValidateSetup(&plugins[index]); err != nil {
 			t.Fatalf("ValidateSetup = %v, want nil", err)
 		}
 	}
@@ -52,23 +53,23 @@ func TestSetupChecksTheBotToken(t *testing.T) {
 	cases := map[string]struct {
 		site    setupSite
 		token   string
-		state   contracts.SetupState
+		state   plugin.SetupState
 		message string
 		err     error
 	}{
-		"accepted": {site: setupSite{status: http.StatusOK, answer: `{"ok":true,"result":{"id":7,"username":"herrscher_bot"}}`}, token: " 123:good ", state: contracts.SetupPassed, message: "telegram.setup.ok"},
+		"accepted": {site: setupSite{status: http.StatusOK, answer: `{"ok":true,"result":{"id":7,"username":"herrscher_bot"}}`}, token: " 123:good ", state: plugin.SetupPassed, message: "telegram.setup.ok"},
 		"refused":  {site: setupSite{status: http.StatusUnauthorized, answer: "{}"}, token: "123:bad", message: "telegram.setup.refused"},
 		"unknown":  {site: setupSite{status: http.StatusNotFound, answer: "{}"}, token: "123:bad", message: "telegram.setup.refused"},
-		"outage":   {site: setupSite{status: http.StatusBadGateway, answer: "{}"}, token: "123:good", err: contracts.ErrSetupStatus},
+		"outage":   {site: setupSite{status: http.StatusBadGateway, answer: "{}"}, token: "123:good", err: plugin.ErrSetupStatus},
 		"empty":    {token: " ", message: "telegram.setup.empty"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			got := checkSetupToken(t.Context(), contracts.SetupProbe{Values: map[string]string{tokenSetting: tc.token}, GetJSON: tc.site.getJSON})
+			got := checkSetupToken(t.Context(), plugin.SetupProbe{Values: map[string]string{tokenSetting: tc.token}, GetJSON: tc.site.getJSON})
 			if got.State != tc.state || got.Message.Key != tc.message || !errors.Is(got.Err, tc.err) {
 				t.Fatalf("check = %+v, want state %d, message %q, err %v", got, tc.state, tc.message, tc.err)
 			}
-			if tc.state == contracts.SetupPassed && (got.Message.Params["Name"] != "@herrscher_bot" || tc.site.url != "https://api.telegram.org/bot123:good/getMe") {
+			if tc.state == plugin.SetupPassed && (got.Message.Params["Name"] != "@herrscher_bot" || tc.site.url != "https://api.telegram.org/bot123:good/getMe") {
 				t.Fatalf("asked %s, got %+v", tc.site.url, got)
 			}
 		})
@@ -83,7 +84,7 @@ func TestASetupCheckThatCannotConnectNeverShowsTheToken(t *testing.T) {
 			"in the cause":   errors.New("cannot reach /bot" + token + " nor /bot" + escaped),
 		} {
 			site := setupSite{err: &url.Error{Op: "Get", URL: "https://api.telegram.org/bot" + escaped + "/getMe", Err: cause}}
-			got := checkSetupToken(t.Context(), contracts.SetupProbe{Values: map[string]string{tokenSetting: token}, GetJSON: site.getJSON})
+			got := checkSetupToken(t.Context(), plugin.SetupProbe{Values: map[string]string{tokenSetting: token}, GetJSON: site.getJSON})
 			shown := fmt.Sprintf("%+v", got)
 			if got.Err == nil || strings.Contains(shown, "api.telegram.org") || strings.Contains(shown, token) || strings.Contains(shown, escaped) {
 				t.Fatalf("%s: check = %s", name, shown)

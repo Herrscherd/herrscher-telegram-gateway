@@ -10,9 +10,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
-	"github.com/Herrscherd/herrscher-contracts/i18n"
 	"github.com/Herrscherd/tgctl"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 const (
@@ -33,13 +35,13 @@ var (
 )
 
 var (
-	_ contracts.Gateway                = (*Gateway)(nil)
-	_ contracts.GatewayCloser          = (*Gateway)(nil)
-	_ contracts.NoticeSink             = (*Gateway)(nil)
-	_ contracts.EventSink              = (*Gateway)(nil)
-	_ contracts.RoutedEventSink        = (*Gateway)(nil)
-	_ contracts.SessionControlReceiver = (*Gateway)(nil)
-	_ contracts.Prober                 = (*Gateway)(nil)
+	_ gateway.Gateway                = (*Gateway)(nil)
+	_ gateway.Closer                 = (*Gateway)(nil)
+	_ gateway.NoticeSink             = (*Gateway)(nil)
+	_ gateway.EventSink              = (*Gateway)(nil)
+	_ gateway.RoutedEventSink        = (*Gateway)(nil)
+	_ gateway.SessionControlReceiver = (*Gateway)(nil)
+	_ gateway.Prober                 = (*Gateway)(nil)
 )
 
 // Gateway adapts the Telegram Bot API to the gateway ports. It starts receiving
@@ -62,7 +64,7 @@ type Gateway struct {
 	signInWait time.Duration
 
 	mu      sync.Mutex
-	ctrl    contracts.SessionControl
+	ctrl    gateway.SessionControl
 	sinks   map[string]*sink
 	acks    *ackRegistry
 	drafts  atomic.Int64
@@ -76,24 +78,24 @@ func newGateway(ctx context.Context, api bot, set settings, self tgctl.User, msg
 	run, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	life := func() context.Context { return run }
 	voices := newVoiceBots(api, self)
-	gateway := &Gateway{
+	chatGateway := &Gateway{
 		api: api, self: self, voices: voices, dial: dial, msgs: msgs, log: log,
 		menus: newMenuTable(), lanes: newLanes(), life: life, cancel: cancel, now: time.Now, album: albumWindow, signInWait: voiceSignInWait,
 		sinks: make(map[string]*sink), acks: newAckRegistry(log),
 	}
-	gateway.drafts.Store(gateway.now().UnixMilli())
-	gateway.router = &router{
-		set: set, msgs: msgs, log: log, menus: gateway.menus, voices: voices,
+	chatGateway.drafts.Store(chatGateway.now().UnixMilli())
+	chatGateway.router = &router{
+		set: set, msgs: msgs, log: log, menus: chatGateway.menus, voices: voices,
 		files:      stager{root: stagingRoot(), log: log},
-		ctrl:       gateway.control,
-		noteUser:   gateway.noteUser,
-		accepted:   gateway.accepted,
-		forgetUser: gateway.forgetUser,
-		later:      gateway.later,
+		ctrl:       chatGateway.control,
+		noteUser:   chatGateway.noteUser,
+		accepted:   chatGateway.accepted,
+		forgetUser: chatGateway.forgetUser,
+		later:      chatGateway.later,
 		pending:    make(map[string]pendingBind),
 		albums:     make(map[string]*heldAlbum),
 	}
-	return gateway
+	return chatGateway
 }
 
 // Manifest describes the gateway to the host. It hands over no https
@@ -120,11 +122,11 @@ func gatewayManifest() contracts.Manifest {
 // it is not answered for it: a token-less voice answers in its place, and
 // otherwise the message is dropped. Only the first binding starts them, and
 // none after Close.
-func (g *Gateway) BindSessionControl(ctrl contracts.SessionControl) {
-	g.startPolling(ctrl, contracts.DirectoryVoices(ctrl, gatewayKind))
+func (g *Gateway) BindSessionControl(ctrl gateway.SessionControl) {
+	g.startPolling(ctrl, gateway.DirectoryVoices(ctrl, gatewayKind))
 }
 
-func (g *Gateway) startPolling(ctrl contracts.SessionControl, voices []contracts.AgentVoice) {
+func (g *Gateway) startPolling(ctrl gateway.SessionControl, voices []gateway.AgentVoice) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.closed || g.polling {
@@ -143,8 +145,8 @@ func (g *Gateway) startPolling(ctrl contracts.SessionControl, voices []contracts
 	}
 }
 
-func voicesWithOwnToken(voices []contracts.AgentVoice) []contracts.AgentVoice {
-	var owned []contracts.AgentVoice
+func voicesWithOwnToken(voices []gateway.AgentVoice) []gateway.AgentVoice {
+	var owned []gateway.AgentVoice
 	for _, voice := range voices {
 		if voice.Token.Valid() && validAgent(voice.Agent) {
 			owned = append(owned, voice)
@@ -176,7 +178,7 @@ func (g *Gateway) startVoice(agent string, client bot) {
 	g.poller.Go(func() { g.poll(g.life(), from) })
 }
 
-func (g *Gateway) control() contracts.SessionControl {
+func (g *Gateway) control() gateway.SessionControl {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return g.ctrl
@@ -443,7 +445,7 @@ func (g *Gateway) Menu(ctx context.Context, conv contracts.Conversation, replyTo
 
 // Notify renders notice in lang and posts it into conv. A notice that cannot be
 // rendered is posted as its fallback text, reported with
-// contracts.ErrNoticeFallbackPosted.
+// gateway.ErrNoticeFallbackPosted.
 func (g *Gateway) Notify(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
 	resolved := g.msgs.resolve(lang)
 	text, renderErr := g.msgs.notice(resolved, notice)
@@ -455,7 +457,7 @@ func (g *Gateway) Notify(ctx context.Context, conv contracts.Conversation, lang 
 		return sent, err
 	}
 	if renderErr != nil {
-		return sent, fmt.Errorf("telegram notify: %w: %w", contracts.ErrNoticeFallbackPosted, renderErr)
+		return sent, fmt.Errorf("telegram notify: %w: %w", gateway.ErrNoticeFallbackPosted, renderErr)
 	}
 	return sent, nil
 }

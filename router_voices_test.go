@@ -3,21 +3,22 @@ package telegram
 import (
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/tgctl"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const ghostBotName = "ghost_bot"
 
-func voiceRouterFixture(t *testing.T) (*router, []contracts.AgentVoice, origin) {
+func voiceRouterFixture(t *testing.T) (*router, []gateway.AgentVoice, origin) {
 	t.Helper()
 	bots := newVoiceBots(nil, tgctl.User{ID: testBotID, Username: testBotName})
 	bots.admit("ana", nil, tgctl.User{ID: voiceBotID, Username: voiceBotName})
 	bots.admit("ghost", nil, tgctl.User{ID: 111, IsBot: true, Username: ghostBotName})
-	voices := []contracts.AgentVoice{
-		voiceOf(t, "ana", voiceToken, contracts.ReplyInChannels, "-100500"),
-		voiceOf(t, "ghost", refusedToken, contracts.ReplyOnMention),
-		voiceOf(t, "bob", "", contracts.ReplyOnMention),
+	voices := []gateway.AgentVoice{
+		voiceOf(t, "ana", voiceToken, gateway.ReplyInChannels, "-100500"),
+		voiceOf(t, "ghost", refusedToken, gateway.ReplyOnMention),
+		voiceOf(t, "bob", "", gateway.ReplyOnMention),
 	}
 	from := origin{agent: "ana", self: tgctl.User{ID: voiceBotID, Username: voiceBotName}}
 	return &router{voices: bots}, voices, from
@@ -91,7 +92,7 @@ func replyToHouse(text string) tgctl.Message {
 }
 
 func TestAReplyToTheHouseIsCapturedByAReadyTokenlessChannelsAgentAsOnDiscord(t *testing.T) {
-	voices := []contracts.AgentVoice{voiceOf(t, "bob", "", contracts.ReplyInChannels, "-100500")}
+	voices := []gateway.AgentVoice{voiceOf(t, "bob", "", gateway.ReplyInChannels, "-100500")}
 	router, house := houseRouter()
 	msg := replyToHouse("a reply to the house")
 
@@ -102,7 +103,7 @@ func TestAReplyToTheHouseIsCapturedByAReadyTokenlessChannelsAgentAsOnDiscord(t *
 }
 
 func TestAReplyToATokenlessVoicesHeaderGoesToTheHouseAsOnDiscord(t *testing.T) {
-	voices := []contracts.AgentVoice{voiceOf(t, "bob", "", contracts.ReplyOnMention)}
+	voices := []gateway.AgentVoice{voiceOf(t, "bob", "", gateway.ReplyOnMention)}
 	router, house := houseRouter()
 	msg := replyToHouse("and the details?")
 
@@ -114,11 +115,11 @@ func TestAReplyToATokenlessVoicesHeaderGoesToTheHouseAsOnDiscord(t *testing.T) {
 
 func TestAChannelsAgentLeavesAMessageNamingANeverOrSigningInAgent(t *testing.T) {
 	cases := map[string]struct {
-		reply     contracts.ReplyRule
+		reply     gateway.ReplyRule
 		signingIn bool
 	}{
-		"never agent":      {reply: contracts.ReplyNever},
-		"signing-in agent": {reply: contracts.ReplyOnMention, signingIn: true},
+		"never agent":      {reply: gateway.ReplyNever},
+		"signing-in agent": {reply: gateway.ReplyOnMention, signingIn: true},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -155,7 +156,7 @@ func TestAHouseMentionIsStrippedFromTheTextAChannelsAgentCaptures(t *testing.T) 
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			voices := []contracts.AgentVoice{voiceOf(t, "bob", "", contracts.ReplyInChannels, "-100500")}
+			voices := []gateway.AgentVoice{voiceOf(t, "bob", "", gateway.ReplyInChannels, "-100500")}
 			router, house := houseRouter()
 			captured := false
 			for _, target := range router.route(house, &tc.msg, voices) {

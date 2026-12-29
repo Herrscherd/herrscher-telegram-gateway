@@ -7,9 +7,11 @@ import (
 	"net/http"
 	"strings"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
-	"github.com/Herrscherd/herrscher-contracts/i18n"
 	"github.com/Herrscherd/tgctl"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 const (
@@ -17,7 +19,7 @@ const (
 	operatorPartSeparator = ","
 )
 
-var _ contracts.OperatorPoster = (*Gateway)(nil)
+var _ gateway.OperatorPoster = (*Gateway)(nil)
 
 // PostNoticeForOperator posts notice in lang into conv for the operator alone, every part marked so it reaches no session.
 func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
@@ -63,7 +65,7 @@ func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conver
 		switch deleteErr := absentAsGone(speak.api.DeleteMessage(ctx, ref.chat, partID)); {
 		case deleteErr == nil:
 			removed++
-		case errors.Is(deleteErr, contracts.ErrMessageAbsent):
+		case errors.Is(deleteErr, gateway.ErrMessageAbsent):
 			gone++
 		default:
 			failed = errors.Join(failed, fmt.Errorf("telegram operator withdraw: %w", deleteErr))
@@ -73,7 +75,7 @@ func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conver
 		return failed
 	}
 	if removed == 0 && gone > 0 {
-		return fmt.Errorf("telegram operator withdraw: %w", contracts.ErrMessageAbsent)
+		return fmt.Errorf("telegram operator withdraw: %w", gateway.ErrMessageAbsent)
 	}
 	return nil
 }
@@ -83,7 +85,7 @@ const telegramMessageToDeleteNotFound = "message to delete not found"
 func absentAsGone(err error) error {
 	failure, ok := errors.AsType[*tgctl.APIError](err)
 	if ok && failure.Code == http.StatusBadRequest && strings.Contains(strings.ToLower(failure.Description), telegramMessageToDeleteNotFound) {
-		return fmt.Errorf("%w: %w", contracts.ErrMessageAbsent, err)
+		return fmt.Errorf("%w: %w", gateway.ErrMessageAbsent, err)
 	}
 	return err
 }

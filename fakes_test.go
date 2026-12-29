@@ -14,8 +14,10 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/tgctl"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const (
@@ -333,10 +335,10 @@ func (f *fakeTelegram) waitCalls(t *testing.T, method string, count int) []apiCa
 type fakeControl struct {
 	mu          sync.Mutex
 	sessions    []contracts.SessionInfo
-	repos       []contracts.RepoRef
-	voices      []contracts.AgentVoice
-	created     []contracts.CreateSession
-	submitted   map[string][]contracts.Inbound
+	repos       []gateway.RepoRef
+	voices      []gateway.AgentVoice
+	created     []gateway.CreateSession
+	submitted   map[string][]gateway.Inbound
 	picks       []string
 	dispatches  []string
 	interrupted []string
@@ -346,7 +348,7 @@ type fakeControl struct {
 }
 
 func newFakeControl() *fakeControl {
-	return &fakeControl{submitted: make(map[string][]contracts.Inbound), change: newSignal()}
+	return &fakeControl{submitted: make(map[string][]gateway.Inbound), change: newSignal()}
 }
 
 func (c *fakeControl) live(name, conv string) {
@@ -355,13 +357,13 @@ func (c *fakeControl) live(name, conv string) {
 	c.sessions = append(c.sessions, contracts.SessionInfo{Name: name, ChannelID: conv, Gateways: []string{gatewayKind}})
 }
 
-func (c *fakeControl) AgentVoices(gateway string) []contracts.AgentVoice {
+func (c *fakeControl) AgentVoices(channelKind string) []gateway.AgentVoice {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if gateway != gatewayKind {
+	if channelKind != gatewayKind {
 		return nil
 	}
-	out := make([]contracts.AgentVoice, len(c.voices))
+	out := make([]gateway.AgentVoice, len(c.voices))
 	for index, voice := range c.voices {
 		out[index] = voice
 		out[index].Channels = slices.Clone(voice.Channels)
@@ -377,7 +379,7 @@ func (c *fakeControl) Dispatch(ctx context.Context, args []string) (contracts.Re
 	return contracts.Result{}, c.dispatchErr
 }
 
-func (c *fakeControl) Create(_ context.Context, spec contracts.CreateSession) (contracts.Result, error) {
+func (c *fakeControl) Create(_ context.Context, spec gateway.CreateSession) (contracts.Result, error) {
 	defer c.change.bump()
 	c.mu.Lock()
 	c.created = append(c.created, spec)
@@ -396,7 +398,7 @@ func (c *fakeControl) Sessions() []contracts.SessionInfo {
 	return append([]contracts.SessionInfo(nil), c.sessions...)
 }
 
-func (c *fakeControl) Scrollback(string) []contracts.ScrollbackLine { return nil }
+func (c *fakeControl) Scrollback(string) []gateway.ScrollbackLine { return nil }
 
 func (c *fakeControl) Resume(string) error { return nil }
 
@@ -408,7 +410,7 @@ func (c *fakeControl) Interrupt(name string) bool {
 	return true
 }
 
-func (c *fakeControl) Submit(name string, in contracts.Inbound) bool {
+func (c *fakeControl) Submit(name string, in gateway.Inbound) bool {
 	defer c.change.bump()
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -421,7 +423,7 @@ func (c *fakeControl) Submit(name string, in contracts.Inbound) bool {
 	return false
 }
 
-func (c *fakeControl) Send(_ context.Context, name string, in contracts.Inbound) error {
+func (c *fakeControl) Send(_ context.Context, name string, in gateway.Inbound) error {
 	if !c.Submit(name, in) {
 		return contracts.AccessRefused("session not live")
 	}
@@ -436,7 +438,7 @@ func (c *fakeControl) Pick(name, value string) bool {
 	return true
 }
 
-func (c *fakeControl) Repos(context.Context) ([]contracts.RepoRef, error) {
+func (c *fakeControl) Repos(context.Context) ([]gateway.RepoRef, error) {
 	defer c.change.bump()
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -455,7 +457,7 @@ func (c *fakeControl) waitFor(t *testing.T, what string, read func(c *fakeContro
 	waitUntil(t, what, c.change, func() bool { return c.snapshot(read) })
 }
 
-func startGateway(t *testing.T, fake *fakeTelegram, ctrl contracts.SessionControl, settings map[string]string) *Gateway {
+func startGateway(t *testing.T, fake *fakeTelegram, ctrl gateway.SessionControl, settings map[string]string) *Gateway {
 	t.Helper()
 	t.Setenv("TMPDIR", t.TempDir())
 	cfg := map[string]string{tokenSetting: testToken, ownerSetting: "42"}
@@ -466,21 +468,21 @@ func startGateway(t *testing.T, fake *fakeTelegram, ctrl contracts.SessionContro
 	if err != nil {
 		t.Fatalf("build the gateway: %v", err)
 	}
-	gateway, ok := set.Gateway.(*Gateway)
+	chatGateway, ok := set.Gateway.(*Gateway)
 	if !ok {
 		t.Fatalf("gateway is %T", set.Gateway)
 	}
 	if ctrl != nil {
-		gateway.BindSessionControl(ctrl)
+		chatGateway.BindSessionControl(ctrl)
 	}
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), waitLimit)
 		defer cancel()
-		if err := gateway.Close(ctx); err != nil {
+		if err := chatGateway.Close(ctx); err != nil {
 			t.Errorf("close: %v", err)
 		}
 	})
-	return gateway
+	return chatGateway
 }
 
 func privateText(updateID, messageID, from int64, text string) tgctl.Update {

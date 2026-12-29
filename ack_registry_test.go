@@ -11,8 +11,10 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/tgctl"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const (
@@ -27,8 +29,8 @@ func sharedAddresseeGateway(t *testing.T) (*fakeTelegram, *Gateway) {
 	ctrl := newFakeControl()
 	ctrl.live("tg-n100500", sharedHouseConv)
 	ctrl.live("tg-n100500-a-bob", sharedBobConv)
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "bob", "", contracts.ReplyInChannels, sharedHouseConv)}
-	gateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: sharedHouseConv})
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "bob", "", gateway.ReplyInChannels, sharedHouseConv)}
+	chatGateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: sharedHouseConv})
 
 	mention := "@" + testBotName
 	addressed := inGroup(1, sharedMessageID, testOwner, mention+" what changed")
@@ -37,14 +39,14 @@ func sharedAddresseeGateway(t *testing.T) (*fakeTelegram, *Gateway) {
 	ctrl.waitFor(t, "both addressees submitted", func(c *fakeControl) bool {
 		return len(c.submitted["tg-n100500-a-bob"]) == 1 && len(c.submitted["tg-n100500"]) == 1
 	})
-	settleSharedMessage(t, gateway)
-	return fake, gateway
+	settleSharedMessage(t, chatGateway)
+	return fake, chatGateway
 }
 
-func settleSharedMessage(t *testing.T, gateway *Gateway) {
+func settleSharedMessage(t *testing.T, chatGateway *Gateway) {
 	t.Helper()
 	reached := make(chan struct{})
-	if !gateway.lanes.push(gateway.life(), inboundLane+sharedHouseConv, func(context.Context) { close(reached) }) {
+	if !chatGateway.lanes.push(chatGateway.life(), inboundLane+sharedHouseConv, func(context.Context) { close(reached) }) {
 		t.Fatal("the inbound lane is closed")
 	}
 	select {
@@ -52,16 +54,16 @@ func settleSharedMessage(t *testing.T, gateway *Gateway) {
 	case <-time.After(waitLimit):
 		t.Fatal("the inbound lane never reached the barrier")
 	}
-	settle(t, gateway, sharedHouseConv)
-	settle(t, gateway, sharedBobConv)
+	settle(t, chatGateway, sharedHouseConv)
+	settle(t, chatGateway, sharedBobConv)
 }
 
-func endAddressee(gateway *Gateway, conv string, outcome contracts.TurnOutcome) {
-	gateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: conv}, contracts.Event{Body: contracts.ReplyEvent{Text: "done", Outcome: outcome}})
+func endAddressee(chatGateway *Gateway, conv string, outcome contracts.TurnOutcome) {
+	chatGateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: conv}, contracts.Event{Body: contracts.ReplyEvent{Text: "done", Outcome: outcome}})
 }
 
 func TestTheAckStaysWhileAnotherAddresseeOfTheMessageIsStillPending(t *testing.T) {
-	fake, gateway := sharedAddresseeGateway(t)
+	fake, chatGateway := sharedAddresseeGateway(t)
 	if got := lastReactionOn(t, fake, sharedMessageID); len(got.Reaction) != 1 || got.Reaction[0].Emoji != ackEmoji {
 		t.Fatalf("the shared ack is %+v, want %s once", got, ackEmoji)
 	}
@@ -69,28 +71,28 @@ func TestTheAckStaysWhileAnotherAddresseeOfTheMessageIsStillPending(t *testing.T
 		t.Fatalf("the ack was set %d times, want once for the message", posted)
 	}
 
-	endAddressee(gateway, sharedBobConv, "")
-	settle(t, gateway, sharedBobConv)
+	endAddressee(chatGateway, sharedBobConv, "")
+	settle(t, chatGateway, sharedBobConv)
 	if got := lastReactionOn(t, fake, sharedMessageID); len(got.Reaction) != 1 || got.Reaction[0].Emoji != ackEmoji {
 		t.Fatalf("bob's Done cleared the ack the house still needs: %+v", got)
 	}
 
-	endAddressee(gateway, sharedHouseConv, "")
-	settle(t, gateway, sharedHouseConv)
+	endAddressee(chatGateway, sharedHouseConv, "")
+	settle(t, chatGateway, sharedHouseConv)
 	assertAckCleared(t, fake, sharedMessageID)
 }
 
 func TestTheFailureEmojiReplacesTheSharedAckWhenAnyAddresseeFailed(t *testing.T) {
-	fake, gateway := sharedAddresseeGateway(t)
+	fake, chatGateway := sharedAddresseeGateway(t)
 
-	endAddressee(gateway, sharedBobConv, contracts.TurnFailed)
-	settle(t, gateway, sharedBobConv)
+	endAddressee(chatGateway, sharedBobConv, contracts.TurnFailed)
+	settle(t, chatGateway, sharedBobConv)
 	if got := lastReactionOn(t, fake, sharedMessageID); len(got.Reaction) != 1 || got.Reaction[0].Emoji != ackEmoji {
 		t.Fatalf("bob's failure touched the ack the house still needs: %+v", got)
 	}
 
-	endAddressee(gateway, sharedHouseConv, "")
-	settle(t, gateway, sharedHouseConv)
+	endAddressee(chatGateway, sharedHouseConv, "")
+	settle(t, chatGateway, sharedHouseConv)
 	if got := lastReactionOn(t, fake, sharedMessageID); len(got.Reaction) != 1 || got.Reaction[0].Emoji != failedEmoji || got.MessageID != sharedMessageID {
 		t.Fatalf("the shared ack ends as %+v, want %s on message %d", got, failedEmoji, sharedMessageID)
 	}

@@ -6,21 +6,23 @@ import (
 	"strings"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/tgctl"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func TestASinkOpenedBeforeItsVoiceBindsSpeaksThroughTheVoiceOnceBound(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ana", voiceToken, contracts.ReplyOnMention)}
-	gateway := startGateway(t, fake, nil, nil)
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ana", voiceToken, gateway.ReplyOnMention)}
+	chatGateway := startGateway(t, fake, nil, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}
 
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{Who: "ana", Text: "ask"}})
-	gateway.BindSessionControl(ctrl)
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{Who: "ana", Text: "ask"}})
+	chatGateway.BindSessionControl(ctrl)
 	fake.waitVoicePoll(t)
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "hi"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "hi"}})
 
 	fake.waitCalls(t, "sendMessage", 1)
 	if house := fake.callsWith(testToken, "sendMessage"); len(house) != 0 {
@@ -35,10 +37,10 @@ func TestASinkOpenedBeforeItsVoiceBindsSpeaksThroughTheVoiceOnceBound(t *testing
 func TestAVoiceWhoseTokenCannotSignInSpeaksThroughTheHouseUnderItsHeader(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.voices = []contracts.AgentVoice{voiceOf(t, "ghost", refusedToken, contracts.ReplyOnMention)}
-	gateway := startGateway(t, fake, ctrl, nil)
+	ctrl.voices = []gateway.AgentVoice{voiceOf(t, "ghost", refusedToken, gateway.ReplyOnMention)}
+	chatGateway := startGateway(t, fake, ctrl, nil)
 
-	gateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: "42@ghost"}, contracts.Event{Body: contracts.ReplyEvent{Text: "hi"}})
+	chatGateway.EmitTo(contracts.Conversation{Gateway: gatewayKind, ID: "42@ghost"}, contracts.Event{Body: contracts.ReplyEvent{Text: "hi"}})
 
 	sent := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if sent.Text != "ghost\nhi" {
@@ -51,32 +53,32 @@ func TestAStopInOnePrivateChatInterruptsOnlyTheTokenlessVoiceThatDrafted(t *test
 	ctrl := newFakeControl()
 	ctrl.live("tg-42-a-ana", "42@ana")
 	ctrl.live("tg-42-bob", "42@bob")
-	ctrl.voices = []contracts.AgentVoice{
-		voiceOf(t, "ana", "", contracts.ReplyOnMention),
-		voiceOf(t, "bob", "", contracts.ReplyOnMention),
+	ctrl.voices = []gateway.AgentVoice{
+		voiceOf(t, "ana", "", gateway.ReplyOnMention),
+		voiceOf(t, "bob", "", gateway.ReplyOnMention),
 	}
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	ana := contracts.Conversation{Gateway: gatewayKind, ID: "42@ana"}
 	bob := contracts.Conversation{Gateway: gatewayKind, ID: "42@bob"}
-	gateway.EmitTo(ana, contracts.Event{Body: contracts.ChunkEvent{Text: "one"}})
-	gateway.EmitTo(bob, contracts.Event{Body: contracts.ChunkEvent{Text: "two"}})
+	chatGateway.EmitTo(ana, contracts.Event{Body: contracts.ChunkEvent{Text: "one"}})
+	chatGateway.EmitTo(bob, contracts.Event{Body: contracts.ChunkEvent{Text: "two"}})
 	anaDraft := draftOf(t, fake.waitCalls(t, "sendMessageDraft", 2), "ana")
 
 	before := fake.pollsWith(testToken)
 	fake.push(tgctl.Update{UpdateID: 1, StoppedMessageGeneration: &tgctl.GenerationStopped{Chat: tgctl.Chat{ID: testOwner, Type: chatTypePrivate}, DraftID: anaDraft}})
 	waitUntil(t, "the house poll after the stop", fake.change, func() bool { return fake.pollsWith(testToken) >= before+2 })
-	flushLane(t, gateway, ana.ID)
-	flushLane(t, gateway, bob.ID)
+	flushLane(t, chatGateway, ana.ID)
+	flushLane(t, chatGateway, bob.ID)
 
 	if got := ctrl.interrupted; !slices.Equal(got, []string{"tg-42-a-ana"}) {
 		t.Fatalf("interrupted %v, want only the ana session", got)
 	}
 }
 
-func flushLane(t *testing.T, gateway *Gateway, address string) {
+func flushLane(t *testing.T, chatGateway *Gateway, address string) {
 	t.Helper()
 	done := make(chan struct{})
-	if !gateway.lanes.push(t.Context(), outboundLane+address, func(context.Context) { close(done) }) {
+	if !chatGateway.lanes.push(t.Context(), outboundLane+address, func(context.Context) { close(done) }) {
 		t.Fatalf("lane of %s refused the barrier", address)
 	}
 	select {

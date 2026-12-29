@@ -12,8 +12,10 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/tgctl"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func inGroup(updateID, messageID, from int64, text string) tgctl.Update {
@@ -34,11 +36,11 @@ func humanAsking(messageID int64, text string) contracts.Event {
 	return contracts.Event{Body: contracts.HumanEvent{Who: "ana", Text: text, MessageID: formatID(messageID)}}
 }
 
-func laneKeys(gateway *Gateway) []string {
-	gateway.lanes.mu.Lock()
-	defer gateway.lanes.mu.Unlock()
-	keys := make([]string, 0, len(gateway.lanes.queues))
-	for key := range gateway.lanes.queues {
+func laneKeys(chatGateway *Gateway) []string {
+	chatGateway.lanes.mu.Lock()
+	defer chatGateway.lanes.mu.Unlock()
+	keys := make([]string, 0, len(chatGateway.lanes.queues))
+	for key := range chatGateway.lanes.queues {
 		keys = append(keys, key)
 	}
 	slices.Sort(keys)
@@ -63,10 +65,10 @@ func TestAMessageFromTheOwnerReachesTheSessionOfItsChat(t *testing.T) {
 func TestARefusedMessageCostsNothingAndReachesNoSession(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.repos = []contracts.RepoRef{{Name: "alpha", Local: true}, {Name: "beta", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "alpha", Local: true}, {Name: "beta", Local: true}}
 	ctrl.live("tg-n100500", "-100500")
 	ctrl.live("tg-n100600", "-100600")
-	gateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
+	chatGateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	robot := privateText(2, 11, testOwner, "hi")
 	robot.Message.From.IsBot = true
@@ -87,7 +89,7 @@ func TestARefusedMessageCostsNothingAndReachesNoSession(t *testing.T) {
 	if len(ctrl.submitted["tg-n100600"]) != 0 || ctrl.repoCalls != 0 || len(ctrl.created) != 0 {
 		t.Fatalf("a refused message did work: repos %d, created %v", ctrl.repoCalls, ctrl.created)
 	}
-	for _, key := range laneKeys(gateway) {
+	for _, key := range laneKeys(chatGateway) {
 		if key != inboundLane+"-100500" && key != outboundLane+"-100500" {
 			t.Fatalf("lane %q was queued for a refused message", key)
 		}
@@ -141,7 +143,7 @@ func TestAMessageWithNothingToSayStartsNoTurn(t *testing.T) {
 func TestANewChatPicksItsRepositoryThenGetsTheBufferedMessage(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
-	ctrl.repos = []contracts.RepoRef{{Name: "alpha", Local: true}, {Name: "org/beta"}}
+	ctrl.repos = []gateway.RepoRef{{Name: "alpha", Local: true}, {Name: "org/beta"}}
 	startGateway(t, fake, ctrl, map[string]string{usersSetting: "99"})
 
 	fake.push(privateText(1, 10, testOwner, "start here"))
@@ -176,10 +178,10 @@ func TestAMenuPressIsAPickOnlyFromAnAllowedUser(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-n100500", "-100500")
-	gateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
+	chatGateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "-100500"}
-	if err := gateway.Menu(t.Context(), conv, "10", "Run the migration?", []contracts.Choice{{Label: "Yes", Value: "allow"}, {Label: "No", Value: "deny"}}); err != nil {
+	if err := chatGateway.Menu(t.Context(), conv, "10", "Run the migration?", []contracts.Choice{{Label: "Yes", Value: "allow"}, {Label: "No", Value: "deny"}}); err != nil {
 		t.Fatalf("menu: %v", err)
 	}
 	rows := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0]).ReplyMarkup.Rows
@@ -210,10 +212,10 @@ func TestARefusedMenuPickIsAnsweredWithoutTheHostsReason(t *testing.T) {
 	ctrl := newFakeControl()
 	ctrl.live("tg-n100500", "-100500")
 	ctrl.dispatchErr = errors.New("herrscher: secret host reason")
-	gateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
+	chatGateway := startGateway(t, fake, ctrl, map[string]string{chatsSetting: "-100500"})
 
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "-100500"}
-	if err := gateway.Menu(t.Context(), conv, "10", "Run the migration?", []contracts.Choice{{Label: "Yes", Value: "allow"}, {Label: "No", Value: "deny"}}); err != nil {
+	if err := chatGateway.Menu(t.Context(), conv, "10", "Run the migration?", []contracts.Choice{{Label: "Yes", Value: "allow"}, {Label: "No", Value: "deny"}}); err != nil {
 		t.Fatalf("menu: %v", err)
 	}
 	rows := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0]).ReplyMarkup.Rows
@@ -234,14 +236,14 @@ func TestStopInterruptsOnlyTheTurnStillRunning(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, map[string]string{usersSetting: "99"})
+	chatGateway := startGateway(t, fake, ctrl, map[string]string{usersSetting: "99"})
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 	stop := func(updateID, chatID, draftID int64) tgctl.Update {
 		return tgctl.Update{UpdateID: updateID, StoppedMessageGeneration: &tgctl.GenerationStopped{Chat: tgctl.Chat{ID: chatID, Type: chatTypePrivate}, DraftID: draftID}}
 	}
 
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working"}})
 	drafted := decodeCall[tgctl.MessageDraft](t, fake.waitCalls(t, "sendMessageDraft", 1)[0])
 	fake.push(stop(1, testOwner, drafted.DraftID-1), stop(2, 7, drafted.DraftID), stop(3, testOwner, drafted.DraftID))
 	ctrl.waitFor(t, "the interrupt", func(c *fakeControl) bool { return len(c.interrupted) > 0 })
@@ -259,25 +261,25 @@ func TestEachTurnRepliesToTheMessageThatStartedIt(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
 	fake.push(privateText(1, 10, testOwner, "first"))
 	ctrl.waitFor(t, "the first message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
-	gateway.EmitTo(conv, humanAsking(10, "first"))
+	chatGateway.EmitTo(conv, humanAsking(10, "first"))
 	fake.push(privateText(2, 11, testOwner, "refused by the budget"), privateText(3, 12, testOwner, "second"), privateText(4, 13, testOwner, "third"))
 	ctrl.waitFor(t, "the queued messages", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 4 })
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "answer one"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "answer one"}})
 	for _, asked := range []struct {
 		messageID int64
 		text      string
 	}{{12, "second"}, {0, "from the terminal"}, {13, "third"}} {
 		if asked.messageID == 0 {
-			gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{Who: "shan", Text: asked.text}})
+			chatGateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{Who: "shan", Text: asked.text}})
 		} else {
-			gateway.EmitTo(conv, humanAsking(asked.messageID, asked.text))
+			chatGateway.EmitTo(conv, humanAsking(asked.messageID, asked.text))
 		}
-		gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "answer to " + asked.text}})
+		chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "answer to " + asked.text}})
 	}
 
 	sent := fake.waitCalls(t, "sendMessage", 4)
@@ -299,15 +301,15 @@ func TestARetypedPromptAfterAnAbandonedCopyRepliesToTheNewOne(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
 	fake.push(privateText(1, 10, testOwner, "continue"), privateText(2, 11, testOwner, "continue"))
 	ctrl.waitFor(t, "both copies", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 2 })
-	settle(t, gateway, conv.ID)
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{MessageID: "10"}})
-	gateway.EmitTo(conv, humanAsking(11, "continue"))
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "going on"}})
+	settle(t, chatGateway, conv.ID)
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{MessageID: "10"}})
+	chatGateway.EmitTo(conv, humanAsking(11, "continue"))
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "going on"}})
 
 	answer := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if answer.ReplyParameters == nil || answer.ReplyParameters.MessageID != 11 {
@@ -319,16 +321,16 @@ func TestAPrivateTurnStreamsADraftThenRepliesWithEntities(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
-	gateway.EmitTo(conv, humanAsking(10, "go"))
-	settle(t, gateway, conv.ID)
+	chatGateway.EmitTo(conv, humanAsking(10, "go"))
+	settle(t, chatGateway, conv.ID)
 	fake.push(privateText(1, 10, testOwner, "go"))
 	ctrl.waitFor(t, "the message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
 	fake.waitCalls(t, "setMessageReaction", 1)
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working on **it**"}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "Done with **it**"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "working on **it**"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "Done with **it**"}})
 
 	drafted := decodeCall[tgctl.MessageDraft](t, fake.waitCalls(t, "sendMessageDraft", 1)[0])
 	if drafted.Text != "working on it" || !drafted.CanStop || drafted.DraftID == 0 {
@@ -365,10 +367,10 @@ func (c *fakeClock) advance(step time.Duration) {
 	c.now = c.now.Add(step)
 }
 
-func settle(t *testing.T, gateway *Gateway, conv string) {
+func settle(t *testing.T, chatGateway *Gateway, conv string) {
 	t.Helper()
 	reached := make(chan struct{})
-	if !gateway.lanes.push(gateway.life(), outboundLane+conv, func(context.Context) { close(reached) }) {
+	if !chatGateway.lanes.push(chatGateway.life(), outboundLane+conv, func(context.Context) { close(reached) }) {
 		t.Fatal("the lane is closed")
 	}
 	select {
@@ -380,21 +382,21 @@ func settle(t *testing.T, gateway *Gateway, conv string) {
 
 func TestADraftIsSentAtMostOncePerInterval(t *testing.T) {
 	fake := newFakeTelegram(t)
-	gateway := startGateway(t, fake, nil, nil)
+	chatGateway := startGateway(t, fake, nil, nil)
 	clock := &fakeClock{now: time.Unix(1_800_000_000, 0)}
-	gateway.now = clock.read
+	chatGateway.now = clock.read
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "a"}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "b"}})
-	settle(t, gateway, conv.ID)
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "a"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "b"}})
+	settle(t, chatGateway, conv.ID)
 	clock.advance(draftInterval - time.Millisecond)
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "c"}})
-	settle(t, gateway, conv.ID)
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "c"}})
+	settle(t, chatGateway, conv.ID)
 	clock.advance(time.Millisecond)
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "d"}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "abcd"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "d"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "abcd"}})
 	fake.waitCalls(t, "sendMessage", 1)
 
 	drafts := fake.callsTo("sendMessageDraft")
@@ -405,12 +407,12 @@ func TestADraftIsSentAtMostOncePerInterval(t *testing.T) {
 
 func TestAGroupTurnEditsOneLiveMessageAndSaysWhenItFailed(t *testing.T) {
 	fake := newFakeTelegram(t)
-	gateway := startGateway(t, fake, nil, map[string]string{chatsSetting: "-100500"})
+	chatGateway := startGateway(t, fake, nil, map[string]string{chatsSetting: "-100500"})
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "-100500:7"}
 
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "partial"}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Outcome: contracts.TurnFailed, Text: "half an answer"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "partial"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Outcome: contracts.TurnFailed, Text: "half an answer"}})
 
 	live := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if live.Text != "partial" || live.ThreadID != 7 || live.ChatID != testGroup {
@@ -424,15 +426,15 @@ func TestAGroupTurnEditsOneLiveMessageAndSaysWhenItFailed(t *testing.T) {
 
 func TestAGroupAnswerAlreadyShownIsNotPostedTwice(t *testing.T) {
 	fake := newFakeTelegram(t)
-	gateway := startGateway(t, fake, nil, map[string]string{chatsSetting: "-100500"})
+	chatGateway := startGateway(t, fake, nil, map[string]string{chatsSetting: "-100500"})
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "-100500"}
 
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "Done."}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "Done."}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "Second."}})
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "Second"}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "Done."}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "Done."}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ChunkEvent{Text: "Second."}})
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "Second"}})
 	fake.waitCalls(t, "editMessageText", 1)
 
 	var texts []string
@@ -474,13 +476,13 @@ func TestADocumentIsStagedLocallyWithoutTheToken(t *testing.T) {
 
 func TestAReactionOutsideTheTelegramSetIsMappedOrRefused(t *testing.T) {
 	fake := newFakeTelegram(t)
-	gateway := startGateway(t, fake, nil, nil)
+	chatGateway := startGateway(t, fake, nil, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
-	if err := gateway.React(t.Context(), conv, "10", "✅"); err != nil {
+	if err := chatGateway.React(t.Context(), conv, "10", "✅"); err != nil {
 		t.Fatalf("react: %v", err)
 	}
-	if err := gateway.React(t.Context(), conv, "10", "🧪"); err == nil {
+	if err := chatGateway.React(t.Context(), conv, "10", "🧪"); err == nil {
 		t.Fatal("an emoji Telegram does not offer was accepted")
 	}
 	sent := fake.callsTo("setMessageReaction")
@@ -506,10 +508,10 @@ func TestARefusedPollFailsTheLivenessProbeWithItsCause(t *testing.T) {
 			fake := newFakeTelegram(t)
 			fake.fail["getUpdates"] = http.StatusConflict
 			fake.conflict = tc.description
-			gateway := startGateway(t, fake, newFakeControl(), nil)
+			chatGateway := startGateway(t, fake, newFakeControl(), nil)
 
-			waitUntil(t, "the poll fault", fake.change, func() bool { return gateway.currentFault() != nil })
-			if _, err := gateway.Probe(t.Context()); !errors.Is(err, tc.want) {
+			waitUntil(t, "the poll fault", fake.change, func() bool { return chatGateway.currentFault() != nil })
+			if _, err := chatGateway.Probe(t.Context()); !errors.Is(err, tc.want) {
 				t.Fatalf("probe = %v", err)
 			}
 		})
@@ -551,13 +553,13 @@ func TestAnAlbumIsOneTurnWithAllItsFiles(t *testing.T) {
 	}
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
-	gateway.album = 10 * time.Millisecond
+	chatGateway := startGateway(t, fake, ctrl, nil)
+	chatGateway.album = 10 * time.Millisecond
 
 	fake.push(albumPhoto(1, 10, "p1", ""), albumPhoto(2, 11, "p2", "compare these"), albumPhoto(3, 12, "p3", ""))
 
 	ctrl.waitFor(t, "the album", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) > 0 })
-	settle(t, gateway, "42")
+	settle(t, chatGateway, "42")
 	got := ctrl.submitted["tg-42"]
 	if len(got) != 1 || got[0].Text != "compare these" || len(got[0].Attachments) != 3 || got[0].MessageID != "11" {
 		t.Fatalf("submitted %+v", got)
@@ -568,15 +570,15 @@ func TestAnAbandonedInputFromElsewhereKeepsTheTelegramPrompt(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
+	chatGateway := startGateway(t, fake, ctrl, nil)
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "42"}
 
 	fake.push(privateText(1, 10, testOwner, "first"))
 	ctrl.waitFor(t, "the message", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) == 1 })
-	settle(t, gateway, conv.ID)
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{Who: "shan", Text: "typed in the terminal", MessageID: "99"}})
-	gateway.EmitTo(conv, humanAsking(10, "first"))
-	gateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
+	settle(t, chatGateway, conv.ID)
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.AbandonedEvent{Who: "shan", Text: "typed in the terminal", MessageID: "99"}})
+	chatGateway.EmitTo(conv, humanAsking(10, "first"))
+	chatGateway.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
 
 	answer := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0])
 	if answer.ReplyParameters == nil || answer.ReplyParameters.MessageID != 10 {
@@ -589,8 +591,8 @@ func TestAMessageSentAfterAnAlbumReachesTheSessionAfterIt(t *testing.T) {
 	fake.files["documents/p1.txt"], fake.files["documents/p2.txt"] = "one", "two"
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
-	gateway.album = 20 * time.Millisecond
+	chatGateway := startGateway(t, fake, ctrl, nil)
+	chatGateway.album = 20 * time.Millisecond
 
 	fake.push(albumPhoto(1, 10, "p1", "compare these"), albumPhoto(2, 11, "p2", ""), privateText(3, 12, testOwner, "which one is better?"))
 
@@ -606,8 +608,8 @@ func TestEachAlbumItemRestartsTheWindow(t *testing.T) {
 	fake.files["documents/p1.txt"], fake.files["documents/p2.txt"], fake.files["documents/p3.txt"] = "one", "two", "three"
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
-	gateway.album = 600 * time.Millisecond
+	chatGateway := startGateway(t, fake, ctrl, nil)
+	chatGateway.album = 600 * time.Millisecond
 
 	fake.push(albumPhoto(1, 10, "p1", "slow upload"))
 	gap := time.NewTimer(400 * time.Millisecond)
@@ -618,7 +620,7 @@ func TestEachAlbumItemRestartsTheWindow(t *testing.T) {
 	fake.push(albumPhoto(3, 12, "p3", ""))
 
 	ctrl.waitFor(t, "the album", func(c *fakeControl) bool { return len(c.submitted["tg-42"]) > 0 })
-	settle(t, gateway, "42")
+	settle(t, chatGateway, "42")
 	gap.Reset(700 * time.Millisecond)
 	<-gap.C
 	if got := ctrl.submitted["tg-42"]; len(got) != 1 || len(got[0].Attachments) != 3 {
@@ -630,8 +632,8 @@ func TestStopIsNotHeldBehindAnAlbum(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.live("tg-42", "42")
-	gateway := startGateway(t, fake, ctrl, nil)
-	gateway.album = time.Minute
+	chatGateway := startGateway(t, fake, ctrl, nil)
+	chatGateway.album = time.Minute
 
 	fake.push(albumPhoto(1, 10, "p1", "look"), privateText(2, 11, testOwner, "/stop@otherbot"), privateText(3, 12, testOwner, "/stop@"+testBotName))
 
@@ -643,9 +645,9 @@ func TestStopIsNotHeldBehindAnAlbum(t *testing.T) {
 
 func TestAPostFromTheHostIsFormattedNotLiteral(t *testing.T) {
 	fake := newFakeTelegram(t)
-	gateway := startGateway(t, fake, nil, nil)
+	chatGateway := startGateway(t, fake, nil, nil)
 
-	if _, err := gateway.Post(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42"}, "session **tg-42** started in `~/work`"); err != nil {
+	if _, err := chatGateway.Post(t.Context(), contracts.Conversation{Gateway: gatewayKind, ID: "42"}, "session **tg-42** started in `~/work`"); err != nil {
 		t.Fatalf("post: %v", err)
 	}
 

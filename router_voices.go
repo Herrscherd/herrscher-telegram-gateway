@@ -6,19 +6,20 @@ import (
 	"strconv"
 	"strings"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/tgctl"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 var nameMention = regexp.MustCompile(`(?:^|[^A-Za-z0-9_@-])@([A-Za-z0-9_-]+)`)
 
-func voiceNamed(voices []contracts.AgentVoice, agent string) (contracts.AgentVoice, bool) {
+func voiceNamed(voices []gateway.AgentVoice, agent string) (gateway.AgentVoice, bool) {
 	for _, voice := range voices {
 		if voice.Agent == agent {
 			return voice, true
 		}
 	}
-	return contracts.AgentVoice{}, false
+	return gateway.AgentVoice{}, false
 }
 
 func channelHas(channels []string, conv chatRef) bool {
@@ -34,9 +35,9 @@ func namesMentioned(text, name string) bool {
 	return false
 }
 
-func tokenlessMention(voices []contracts.AgentVoice, bots *voiceBots, text string) (string, bool) {
+func tokenlessMention(voices []gateway.AgentVoice, bots *voiceBots, text string) (string, bool) {
 	for _, voice := range voices {
-		if voice.Reply == contracts.ReplyNever || !validAgent(voice.Agent) || !bots.tokenlessReady(voice.Agent) {
+		if voice.Reply == gateway.ReplyNever || !validAgent(voice.Agent) || !bots.tokenlessReady(voice.Agent) {
 			continue
 		}
 		if namesMentioned(text, voice.Agent) {
@@ -46,9 +47,9 @@ func tokenlessMention(voices []contracts.AgentVoice, bots *voiceBots, text strin
 	return "", false
 }
 
-func tokenlessChannel(voices []contracts.AgentVoice, bots *voiceBots, conv chatRef) (string, bool) {
+func tokenlessChannel(voices []gateway.AgentVoice, bots *voiceBots, conv chatRef) (string, bool) {
 	for _, voice := range voices {
-		if voice.Reply != contracts.ReplyInChannels || !validAgent(voice.Agent) || !bots.tokenlessReady(voice.Agent) {
+		if voice.Reply != gateway.ReplyInChannels || !validAgent(voice.Agent) || !bots.tokenlessReady(voice.Agent) {
 			continue
 		}
 		if channelHas(voice.Channels, conv) {
@@ -58,16 +59,16 @@ func tokenlessChannel(voices []contracts.AgentVoice, bots *voiceBots, conv chatR
 	return "", false
 }
 
-func capturingAgent(voices []contracts.AgentVoice, bots *voiceBots, text string, conv chatRef) (string, bool) {
+func capturingAgent(voices []gateway.AgentVoice, bots *voiceBots, text string, conv chatRef) (string, bool) {
 	if agent, ok := tokenlessMention(voices, bots, text); ok {
 		return agent, true
 	}
 	return tokenlessChannel(voices, bots, conv)
 }
 
-func pendingHold(voices []contracts.AgentVoice, bots *voiceBots, text string, conv chatRef) (string, bool) {
+func pendingHold(voices []gateway.AgentVoice, bots *voiceBots, text string, conv chatRef) (string, bool) {
 	for _, voice := range voices {
-		if voice.Reply == contracts.ReplyNever || !bots.signingIn(voice.Agent) {
+		if voice.Reply == gateway.ReplyNever || !bots.signingIn(voice.Agent) {
 			continue
 		}
 		if reachesVoice(voice, text, conv) {
@@ -77,27 +78,27 @@ func pendingHold(voices []contracts.AgentVoice, bots *voiceBots, text string, co
 	return "", false
 }
 
-func (r *router) routeOwnVoice(from origin, msg *tgctl.Message, base chatRef, voices []contracts.AgentVoice) []addressee {
+func (r *router) routeOwnVoice(from origin, msg *tgctl.Message, base chatRef, voices []gateway.AgentVoice) []addressee {
 	voice, ok := voiceNamed(voices, from.agent)
-	if !ok || voice.Reply == contracts.ReplyNever {
+	if !ok || voice.Reply == gateway.ReplyNever {
 		return nil
 	}
 	conv := address{chatRef: base, agent: from.agent}
 	if text, addressed := addressedTo(from.self, msg); addressed {
 		return []addressee{{conv: conv, text: text}}
 	}
-	if voice.Reply == contracts.ReplyInChannels && channelHas(voice.Channels, base) && !r.namesOtherAddressee(from, msg, voices) {
+	if voice.Reply == gateway.ReplyInChannels && channelHas(voice.Channels, base) && !r.namesOtherAddressee(from, msg, voices) {
 		return []addressee{{conv: conv, text: plainText(msg)}}
 	}
 	return nil
 }
 
-func (r *router) namesOtherAddressee(from origin, msg *tgctl.Message, voices []contracts.AgentVoice) bool {
+func (r *router) namesOtherAddressee(from origin, msg *tgctl.Message, voices []gateway.AgentVoice) bool {
 	raw, entities := textOf(msg)
 	return mentionedBy(raw, entities, r.voices.self) || r.voices.mentionsOtherAgentBot(raw, entities, from.self) || namedTokenless(voices, r.voices, raw)
 }
 
-func namedTokenless(voices []contracts.AgentVoice, bots *voiceBots, text string) bool {
+func namedTokenless(voices []gateway.AgentVoice, bots *voiceBots, text string) bool {
 	for _, voice := range voices {
 		if validAgent(voice.Agent) && !bots.hasOwn(voice.Agent) && namesMentioned(text, voice.Agent) {
 			return true
@@ -106,7 +107,7 @@ func namedTokenless(voices []contracts.AgentVoice, bots *voiceBots, text string)
 	return false
 }
 
-func (r *router) routeHouse(from origin, msg *tgctl.Message, base chatRef, voices []contracts.AgentVoice) []addressee {
+func (r *router) routeHouse(from origin, msg *tgctl.Message, base chatRef, voices []gateway.AgentVoice) []addressee {
 	raw, entities := textOf(msg)
 	houseMentioned := mentionedBy(raw, entities, from.self)
 	if !houseMentioned && r.voices.mentionsAgentBot(raw, entities) {
