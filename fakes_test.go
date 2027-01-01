@@ -368,7 +368,10 @@ type fakeControl struct {
 	repos       []gateway.RepoRef
 	voices      []gateway.AgentVoice
 	created     []gateway.CreateSession
+	createdBy   []string
 	submitted   map[string][]gateway.Inbound
+	sentBy      []string
+	resumed     []string
 	picks       []string
 	dispatches  []string
 	interrupted []string
@@ -377,6 +380,7 @@ type fakeControl struct {
 	repoErr     error
 	createErr   error
 	resumeErr   error
+	sendErr     error
 	change      *signal
 }
 
@@ -412,10 +416,11 @@ func (c *fakeControl) Dispatch(ctx context.Context, args []string) (contracts.Re
 	return contracts.Result{}, c.dispatchErr
 }
 
-func (c *fakeControl) Create(_ context.Context, spec gateway.CreateSession) (contracts.Result, error) {
+func (c *fakeControl) Create(ctx context.Context, spec gateway.CreateSession) (contracts.Result, error) {
 	defer c.change.bump()
 	c.mu.Lock()
 	c.created = append(c.created, spec)
+	c.createdBy = append(c.createdBy, contracts.PrincipalFrom(ctx))
 	c.mu.Unlock()
 	if c.createErr != nil {
 		return contracts.Result{}, c.createErr
@@ -436,7 +441,21 @@ func (c *fakeControl) Sessions() []contracts.SessionInfo {
 
 func (c *fakeControl) Scrollback(string) []gateway.ScrollbackLine { return nil }
 
-func (c *fakeControl) Resume(string) error { return c.resumeErr }
+func (c *fakeControl) Resume(name string) error {
+	defer c.change.bump()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.resumed = append(c.resumed, name)
+	if c.resumeErr != nil {
+		return c.resumeErr
+	}
+	for index := range c.sessions {
+		if c.sessions[index].Name == name {
+			c.sessions[index].Archived = false
+		}
+	}
+	return nil
+}
 
 func (c *fakeControl) Interrupt(name string) bool {
 	defer c.change.bump()
@@ -447,23 +466,24 @@ func (c *fakeControl) Interrupt(name string) bool {
 }
 
 func (c *fakeControl) Submit(name string, in gateway.Inbound) bool {
+	return c.Send(context.Background(), name, in) == nil
+}
+
+func (c *fakeControl) Send(ctx context.Context, name string, in gateway.Inbound) error {
 	defer c.change.bump()
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.sentBy = append(c.sentBy, contracts.PrincipalFrom(ctx))
+	if c.sendErr != nil {
+		return c.sendErr
+	}
 	for index := range c.sessions {
-		if c.sessions[index].Name == name {
+		if c.sessions[index].Name == name && !c.sessions[index].Archived {
 			c.submitted[name] = append(c.submitted[name], in)
-			return true
+			return nil
 		}
 	}
-	return false
-}
-
-func (c *fakeControl) Send(_ context.Context, name string, in gateway.Inbound) error {
-	if !c.Submit(name, in) {
-		return contracts.AccessRefused("session not live")
-	}
-	return nil
+	return gateway.ErrNoSession
 }
 
 func (c *fakeControl) Pick(name, value string) bool {
