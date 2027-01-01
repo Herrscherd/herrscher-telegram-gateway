@@ -1,22 +1,36 @@
 package telegram
 
 import (
+	"errors"
+	"fmt"
 	"sync"
 
 	"github.com/Herrscherd/tgctl"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
-type origin struct {
-	agent string
-	api   bot
-	self  tgctl.User
+var (
+	errBotNameTaken = errors.New("another live bot already has this name")
+	errBadBotName   = errors.New("the new name is not a valid bot name")
+)
+
+type agentSlot struct {
+	name string
 }
 
-func (o origin) house() bool { return o.agent == "" }
+type origin struct {
+	slot *agentSlot
+	api  bot
+	self tgctl.User
+}
+
+func (o origin) house() bool { return o.slot == nil }
 
 type ownBot struct {
 	client bot
 	self   tgctl.User
+	slot   *agentSlot
 }
 
 type voiceBots struct {
@@ -25,38 +39,99 @@ type voiceBots struct {
 
 	mu      sync.Mutex
 	own     map[string]ownBot
-	signing map[string]struct{}
+	signing map[string]*agentSlot
 }
 
 func newVoiceBots(house bot, self tgctl.User) *voiceBots {
-	return &voiceBots{house: house, self: self, own: make(map[string]ownBot), signing: make(map[string]struct{})}
+	return &voiceBots{house: house, self: self, own: make(map[string]ownBot), signing: make(map[string]*agentSlot)}
 }
 
-func (b *voiceBots) expect(agent string) {
+func (b *voiceBots) expect(agent string) *agentSlot {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.signing[agent] = struct{}{}
+	slot := &agentSlot{name: agent}
+	b.signing[agent] = slot
+	return slot
 }
 
-func (b *voiceBots) admit(agent string, client bot, self tgctl.User) bool {
+func (b *voiceBots) nameOf(slot *agentSlot) string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.settleLocked(agent)
+	return slot.name
+}
+
+func (b *voiceBots) agentOf(from origin) string {
+	if from.house() {
+		return ""
+	}
+	return b.nameOf(from.slot)
+}
+
+func (b *voiceBots) admit(slot *agentSlot, client bot, self tgctl.User) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.settleLocked(slot.name)
 	if b.ownsLocked(self.ID) {
 		return false
 	}
-	b.own[agent] = ownBot{client: client, self: self}
+	b.own[slot.name] = ownBot{client: client, self: self, slot: slot}
 	return true
 }
 
-func (b *voiceBots) refuse(agent string) {
+func (b *voiceBots) refuse(slot *agentSlot) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.settleLocked(agent)
+	b.settleLocked(slot.name)
 }
 
 func (b *voiceBots) settleLocked(agent string) {
 	delete(b.signing, agent)
+}
+
+func (b *voiceBots) rename(agent, next string) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	slot, ok := b.slotLocked(agent)
+	if !ok {
+		return gateway.ErrNoOwnBot
+	}
+	if next == agent {
+		return nil
+	}
+	if !validAgent(next) {
+		return fmt.Errorf("%w: %q", errBadBotName, next)
+	}
+	if b.heldLocked(next) {
+		return fmt.Errorf("%w: %q", errBotNameTaken, next)
+	}
+	b.moveLocked(agent, next)
+	slot.name = next
+	return nil
+}
+
+func (b *voiceBots) slotLocked(agent string) (*agentSlot, bool) {
+	if ready, ok := b.own[agent]; ok {
+		return ready.slot, true
+	}
+	slot, pending := b.signing[agent]
+	return slot, pending
+}
+
+func (b *voiceBots) heldLocked(agent string) bool {
+	_, ready := b.own[agent]
+	_, pending := b.signing[agent]
+	return ready || pending
+}
+
+func (b *voiceBots) moveLocked(from, to string) {
+	if ready, ok := b.own[from]; ok {
+		delete(b.own, from)
+		b.own[to] = ready
+	}
+	if slot, ok := b.signing[from]; ok {
+		delete(b.signing, from)
+		b.signing[to] = slot
+	}
 }
 
 func (b *voiceBots) ownsLocked(botID int64) bool {

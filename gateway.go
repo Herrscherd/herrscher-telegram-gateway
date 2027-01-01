@@ -140,14 +140,21 @@ func (g *Gateway) startPolling(ctrl gateway.SessionControl, voices []gateway.Age
 	g.ctrl = ctrl
 	g.polling = true
 	owned := voicesWithOwnToken(voices)
+	slots := make([]*agentSlot, 0, len(owned))
 	for _, voice := range owned {
-		g.voices.expect(voice.Agent)
+		slots = append(slots, g.voices.expect(voice.Agent))
 	}
 	g.poller.Go(func() { g.poll(g.life(), g.houseOrigin()) })
-	for _, voice := range owned {
+	for i, voice := range owned {
 		client := g.dial(voice.Token.Secret())
-		g.poller.Go(func() { g.startVoice(voice.Agent, client) })
+		slot := slots[i]
+		g.poller.Go(func() { g.startVoice(slot, client) })
 	}
+}
+
+// RenameBot gives the live bot of agent the name newName without closing its connection.
+func (g *Gateway) RenameBot(_ context.Context, agent, newName string) error {
+	return g.voices.rename(agent, newName)
 }
 
 func voicesWithOwnToken(voices []gateway.AgentVoice) []gateway.AgentVoice {
@@ -164,22 +171,22 @@ func (g *Gateway) houseOrigin() origin {
 	return origin{api: g.api, self: g.self}
 }
 
-func (g *Gateway) startVoice(agent string, client bot) {
+func (g *Gateway) startVoice(slot *agentSlot, client bot) {
 	ctx, cancel := context.WithTimeout(g.life(), g.signInWait)
 	identity, err := client.GetMe(ctx)
 	cancel()
 	if err != nil {
-		g.voices.refuse(agent)
+		g.voices.refuse(slot)
 		if g.life().Err() == nil {
-			g.log.Warn("agent bot skipped, its token could not sign in", "agent", agent, "err", err)
+			g.log.Warn("agent bot skipped, its token could not sign in", "agent", g.voices.nameOf(slot), "err", err)
 		}
 		return
 	}
-	if !g.voices.admit(agent, client, identity) {
-		g.log.Warn("agent bot skipped, its token is already the bot of the house or of another agent", "agent", agent, "bot_id", identity.ID)
+	if !g.voices.admit(slot, client, identity) {
+		g.log.Warn("agent bot skipped, its token is already the bot of the house or of another agent", "agent", g.voices.nameOf(slot), "bot_id", identity.ID)
 		return
 	}
-	from := origin{agent: agent, api: client, self: identity}
+	from := origin{slot: slot, api: client, self: identity}
 	g.poller.Go(func() { g.poll(g.life(), from) })
 }
 
@@ -245,7 +252,7 @@ func (g *Gateway) poll(ctx context.Context, from origin) {
 
 func (g *Gateway) notePollFailure(from origin, err error, wait time.Duration) {
 	if !from.house() {
-		g.log.Warn("agent updates failed", "agent", from.agent, "err", err, "retry_in", wait)
+		g.log.Warn("agent updates failed", "agent", g.voices.agentOf(from), "err", err, "retry_in", wait)
 		return
 	}
 	if failure, ok := errors.AsType[*tgctl.APIError](err); ok && errors.Is(err, tgctl.ErrConflict) {
@@ -297,7 +304,7 @@ func (g *Gateway) sinkFor(conv address) *sink {
 
 func (g *Gateway) draftedBy(from origin, conv address) bool {
 	if !from.house() {
-		return conv.agent == from.agent
+		return conv.agent == g.voices.agentOf(from)
 	}
 	return conv.agent == "" || !g.voices.hasOwn(conv.agent)
 }
