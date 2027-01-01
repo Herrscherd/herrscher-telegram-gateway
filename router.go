@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"slices"
 	"strings"
@@ -47,7 +48,7 @@ type pendingBind struct {
 }
 
 type router struct {
-	set        settings
+	set        *liveSettings
 	msgs       messages
 	log        *slog.Logger
 	menus      *menuTable
@@ -270,6 +271,9 @@ func (r *router) deliver(ctx context.Context, ctrl gateway.SessionControl, conv 
 	}
 	if archived {
 		if err := ctrl.Resume(session); err != nil {
+			if errors.Is(err, gateway.ErrStaySilent) {
+				return true
+			}
 			r.log.Warn("resume the session of the conversation failed", "session", session, "err", err)
 			return false
 		}
@@ -321,6 +325,9 @@ func (r *router) interrupt(conv address) {
 
 func (r *router) askRepo(ctx context.Context, ctrl gateway.SessionControl, conv address, author int64, inbound gateway.Inbound) {
 	repos, err := ctrl.Repos(ctx)
+	if errors.Is(err, gateway.ErrStaySilent) {
+		return
+	}
 	if err != nil {
 		r.log.Warn("list repos failed", "err", err)
 	}
@@ -373,6 +380,9 @@ func (r *router) bind(ctx context.Context, ctrl gateway.SessionControl, conv add
 		spec.Clone = strings.TrimPrefix(value, remotePrefix)
 	}
 	if _, err := ctrl.Create(ctx, spec); err != nil {
+		if errors.Is(err, gateway.ErrStaySilent) {
+			return
+		}
 		r.postFormatted(ctx, conv, r.msgs.noticeText(r.msgs.lang, contracts.NoticeOf(err)))
 		return
 	}
@@ -385,7 +395,7 @@ func (r *router) agentFor(conv address) string {
 	if conv.agent != "" {
 		return conv.agent
 	}
-	return r.set.agent
+	return r.set.snapshot().agent
 }
 
 func (r *router) onCallback(ctx context.Context, from origin, query *tgctl.CallbackQuery) {
@@ -433,10 +443,17 @@ func (r *router) pick(ctx context.Context, query *tgctl.CallbackQuery) (string, 
 	}
 	ctx = contracts.WithPrincipal(ctx, principalOf(query.From.ID))
 	if _, err := ctrl.Dispatch(ctx, []string{"session", "pick", "--name=" + session, "--value=" + picked.value}); err != nil {
-		r.log.Warn("button pick refused", "session", session, "err", err)
-		return r.msgs.say(refusedKey, nil), nil
+		return r.pickFailure(session, err)
 	}
 	return r.msgs.say(pickedKey, map[string]any{"Choice": picked.label}), nil
+}
+
+func (r *router) pickFailure(session string, err error) (string, job) {
+	if errors.Is(err, gateway.ErrStaySilent) {
+		return "", nil
+	}
+	r.log.Warn("button pick refused", "session", session, "err", err)
+	return r.msgs.say(refusedKey, nil), nil
 }
 
 func (r *router) ownsBind(conv address, token string, from int64) bool {

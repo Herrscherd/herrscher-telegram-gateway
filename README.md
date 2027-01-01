@@ -53,7 +53,8 @@ A private chat with an allowed user is always open. A group is closed until its
 id is in `allowed_chats`, and even then the bot only reads a message that
 mentions it (`@name`, or `/command@name`) or that replies to one of its own
 messages. With BotFather's privacy mode on, Telegram does not deliver the rest
-anyway.
+anyway. The host can also admit a person or a group while the gateway runs: the
+change is stored through the gateway's own settings and takes effect at once.
 
 Give the token through `TELEGRAM_BOT_TOKEN` or the private settings file, never
 on a command line. The gateway puts it only in the request path to the Bot API.

@@ -106,6 +106,8 @@ type fakeTelegram struct {
 	polls      map[string]int
 	identities map[string]tgctl.User
 	texts      map[int64]string
+	chats      map[int64]tgctl.Chat
+	hang       map[int64]bool
 	conflict   string
 	deleteGone bool
 	change     *signal
@@ -123,6 +125,7 @@ func newFakeTelegram(t *testing.T) *fakeTelegram {
 			refusedToken: {ID: 111, IsBot: true, FirstName: "Ghost", Username: "ghost_bot"},
 		},
 		texts: make(map[int64]string), change: newSignal(),
+		chats: make(map[int64]tgctl.Chat), hang: make(map[int64]bool),
 	}
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
 	t.Cleanup(fake.server.Close)
@@ -184,6 +187,10 @@ func (f *fakeTelegram) serveCall(writer http.ResponseWriter, request *http.Reque
 	gone := f.deleteGone && method == "deleteMessage"
 	f.mu.Unlock()
 	defer f.change.bump()
+	if method == "getChat" {
+		f.serveChat(writer, request, body)
+		return
+	}
 	if method == "editMessageText" && f.unmodified(body) {
 		writer.WriteHeader(http.StatusBadRequest)
 		f.write(writer, `{"ok":false,"error_code":400,"description":"Bad Request: message is not modified"}`)
@@ -200,6 +207,29 @@ func (f *fakeTelegram) serveCall(writer http.ResponseWriter, request *http.Reque
 		return
 	}
 	f.answer(writer, f.result(method, token, body))
+}
+
+func (f *fakeTelegram) serveChat(writer http.ResponseWriter, request *http.Request, body []byte) {
+	var target struct {
+		ChatID int64 `json:"chat_id"`
+	}
+	if err := json.Unmarshal(body, &target); err != nil {
+		f.t.Errorf("decode getChat: %v", err)
+	}
+	f.mu.Lock()
+	chat, known := f.chats[target.ChatID]
+	hung := f.hang[target.ChatID]
+	f.mu.Unlock()
+	if hung {
+		<-request.Context().Done()
+		return
+	}
+	if !known {
+		writer.WriteHeader(http.StatusBadRequest)
+		f.write(writer, `{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}`)
+		return
+	}
+	f.answer(writer, chat)
 }
 
 func (f *fakeTelegram) serveUpdates(writer http.ResponseWriter, request *http.Request, token string) {
@@ -344,6 +374,9 @@ type fakeControl struct {
 	interrupted []string
 	repoCalls   int
 	dispatchErr error
+	repoErr     error
+	createErr   error
+	resumeErr   error
 	change      *signal
 }
 
@@ -384,6 +417,9 @@ func (c *fakeControl) Create(_ context.Context, spec gateway.CreateSession) (con
 	c.mu.Lock()
 	c.created = append(c.created, spec)
 	c.mu.Unlock()
+	if c.createErr != nil {
+		return contracts.Result{}, c.createErr
+	}
 	c.live(spec.Name, spec.ChannelID)
 	return contracts.Result{}, nil
 }
@@ -400,7 +436,7 @@ func (c *fakeControl) Sessions() []contracts.SessionInfo {
 
 func (c *fakeControl) Scrollback(string) []gateway.ScrollbackLine { return nil }
 
-func (c *fakeControl) Resume(string) error { return nil }
+func (c *fakeControl) Resume(string) error { return c.resumeErr }
 
 func (c *fakeControl) Interrupt(name string) bool {
 	defer c.change.bump()
@@ -443,7 +479,7 @@ func (c *fakeControl) Repos(context.Context) ([]gateway.RepoRef, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.repoCalls++
-	return c.repos, nil
+	return c.repos, c.repoErr
 }
 
 func (c *fakeControl) snapshot(read func(c *fakeControl) bool) bool {
