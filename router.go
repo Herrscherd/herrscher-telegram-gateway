@@ -103,14 +103,16 @@ type heldAlbum struct {
 	gen     int
 }
 
-func albumKey(agent string, conv chatRef) string { return agent + "|" + conv.String() }
+func albumKey(from origin, conv chatRef) string {
+	return formatID(from.self.ID) + "|" + conv.String()
+}
 
 func (r *router) onMessage(ctx context.Context, from origin, msg *tgctl.Message) {
 	if forwardsOperatorPost(msg) {
 		r.post(ctx, address{chatRef: conversationOf(msg)}, r.msgs.say(forwardKey, nil))
 		return
 	}
-	key := albumKey(r.voices.agentOf(from), conversationOf(msg))
+	key := albumKey(from, conversationOf(msg))
 	r.mu.Lock()
 	held, holding := r.albums[key]
 	switch {

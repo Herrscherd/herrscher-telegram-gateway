@@ -11,6 +11,7 @@ import (
 
 type stubBot struct {
 	bot
+
 	id int
 }
 
@@ -157,5 +158,26 @@ func TestPendingBotFinishesUnderTheNewName(t *testing.T) {
 	}
 	if bots.signingIn("ada") {
 		t.Fatal("the sign-in is still pending after admission")
+	}
+}
+
+func TestAnAlbumStaysWholeWhenTheBotIsRenamed(t *testing.T) {
+	t.Parallel()
+	bots := newLiveBots(t)
+	slot := bots.expect("ana")
+	self := tgctl.User{ID: voiceBotID, Username: voiceBotName}
+	bots.admit(slot, stubBot{id: 1}, self)
+	from := origin{slot: slot, self: self}
+	place := chatRef{chat: 7}
+
+	before := albumKey(from, place)
+	if err := bots.rename("ana", "ada"); err != nil {
+		t.Fatalf("rename: %v", err)
+	}
+	if after := albumKey(from, place); after != before {
+		t.Fatalf("album key = %q after the rename, want %q", after, before)
+	}
+	if house := albumKey(origin{self: bots.self}, place); house == before {
+		t.Fatal("the album of an agent bot is mixed with the one of the house")
 	}
 }

@@ -145,12 +145,14 @@ func (g *Gateway) startPolling(ctrl gateway.SessionControl, voices []gateway.Age
 		slots = append(slots, g.voices.expect(voice.Agent))
 	}
 	g.poller.Go(func() { g.poll(g.life(), g.houseOrigin()) })
-	for i, voice := range owned {
+	for index, voice := range owned {
 		client := g.dial(voice.Token.Secret())
-		slot := slots[i]
+		slot := slots[index]
 		g.poller.Go(func() { g.startVoice(slot, client) })
 	}
 }
+
+var _ gateway.BotRenamer = (*Gateway)(nil)
 
 // RenameBot gives the live bot of agent the name newName without closing its connection.
 func (g *Gateway) RenameBot(_ context.Context, agent, newName string) error {

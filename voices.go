@@ -123,14 +123,14 @@ func (b *voiceBots) heldLocked(agent string) bool {
 	return ready || pending
 }
 
-func (b *voiceBots) moveLocked(from, to string) {
-	if ready, ok := b.own[from]; ok {
-		delete(b.own, from)
-		b.own[to] = ready
+func (b *voiceBots) moveLocked(agent, next string) {
+	if ready, ok := b.own[agent]; ok {
+		delete(b.own, agent)
+		b.own[next] = ready
 	}
-	if slot, ok := b.signing[from]; ok {
-		delete(b.signing, from)
-		b.signing[to] = slot
+	if slot, ok := b.signing[agent]; ok {
+		delete(b.signing, agent)
+		b.signing[next] = slot
 	}
 }
 
