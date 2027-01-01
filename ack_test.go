@@ -1,6 +1,7 @@
 package telegram
 
 import (
+	"context"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -60,11 +61,11 @@ type refusingControl struct {
 	refusing atomic.Bool
 }
 
-func (c *refusingControl) Submit(name string, in gateway.Inbound) bool {
+func (c *refusingControl) Send(ctx context.Context, name string, in gateway.Inbound) error {
 	if c.refusing.Load() {
-		return false
+		return gateway.ErrNoSession
 	}
-	return c.fakeControl.Submit(name, in)
+	return c.fakeControl.Send(ctx, name, in)
 }
 
 func TestARefusedNoteIsWithdrawnAndALaterMessageStillBinds(t *testing.T) {
@@ -120,9 +121,9 @@ type emittingControl struct {
 	during func()
 }
 
-func (c *emittingControl) Submit(name string, in gateway.Inbound) bool {
+func (c *emittingControl) Send(ctx context.Context, name string, in gateway.Inbound) error {
 	c.during()
-	return c.fakeControl.Submit(name, in)
+	return c.fakeControl.Send(ctx, name, in)
 }
 
 func TestTheAckArrivesWhenTheTurnEndsBeforeTheAcceptedJobRuns(t *testing.T) {
