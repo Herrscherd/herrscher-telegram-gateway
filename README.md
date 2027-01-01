@@ -74,6 +74,12 @@ repository (the first 20), and the message is delivered once the session exists.
 Only the person who asked can pick. With a single repository the session starts
 at once.
 
+When the host leaves a message unanswered, the gateway posts nothing for it: no
+repository question and no notice. A message the host refuses gets its notice
+once and no repository offer. An archived session is not woken by a message the
+host leaves unanswered: it is resumed only when the core reports that no session
+takes the message, and the message is then sent once more.
+
 A message with no text and no usable file (a sticker, a voice note, a location)
 is ignored. A file the agent cannot read (not an image, a PDF or a text file, or
 over 10 MiB) is not downloaded, and gets one line saying so.
@@ -108,6 +114,15 @@ reads that list for each message.
   token of an agent already signed in, is skipped: the first to sign in keeps
   the bot, and the duplicate is logged once without its token and speaks through
   the house under its header.
+- A paused agent answers nothing, neither through its own bot nor through the
+  house under its header, and a message held during its sign-in is not answered
+  either. The pause is read for each message, so lifting it takes effect at the
+  next one. A paused agent keeps its name: a message that names it is not given
+  to another agent.
+- `ignores` lists the triggers (`mentions`, `replies`, `private`) an agent with
+  its own bot does not answer. A message is left unanswered only when every
+  trigger it carries is ignored. An agent attributed to channels answers the
+  messages of its channels whatever its `ignores` say.
 - An agent with its own bot posts and receives through it, with no header.
   An agent without one speaks through the house bot, and its first line
   names it in bold.

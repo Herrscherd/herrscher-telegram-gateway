@@ -22,6 +22,54 @@ func voiceNamed(voices []gateway.AgentVoice, agent string) (gateway.AgentVoice, 
 	return gateway.AgentVoice{}, false
 }
 
+type addressTrigger struct {
+	present bool
+	ignored bool
+}
+
+func voiceAnswers(voice gateway.AgentVoice, ignores gateway.BotTriggers, self tgctl.User, msg *tgctl.Message, base chatRef) bool {
+	if voice.Paused || voice.Reply == gateway.ReplyNever {
+		return false
+	}
+	return !ignoredBy(voice, ignores, self, msg, base)
+}
+
+func ignoredBy(voice gateway.AgentVoice, ignores gateway.BotTriggers, self tgctl.User, msg *tgctl.Message, base chatRef) bool {
+	if voice.Reply == gateway.ReplyInChannels && channelHas(voice.Channels, base) {
+		return false
+	}
+	raw, entities := textOf(msg)
+	triggers := []addressTrigger{
+		{present: msg.Chat.Type == chatTypePrivate, ignored: ignores.Private},
+		{present: mentionedBy(raw, entities, self) || namesMentioned(raw, voice.Agent), ignored: ignores.Mentions},
+		{present: repliesTo(msg, self), ignored: ignores.Replies},
+	}
+	found := false
+	for _, trigger := range triggers {
+		if !trigger.present {
+			continue
+		}
+		found = true
+		if !trigger.ignored {
+			return false
+		}
+	}
+	return found
+}
+
+func repliesTo(msg *tgctl.Message, self tgctl.User) bool {
+	return msg.ReplyTo != nil && msg.ReplyTo.From != nil && msg.ReplyTo.From.ID == self.ID
+}
+
+func namesPausedVoice(voices []gateway.AgentVoice, text string) bool {
+	for _, voice := range voices {
+		if voice.Paused && namesMentioned(text, voice.Agent) {
+			return true
+		}
+	}
+	return false
+}
+
 func channelHas(channels []string, conv chatRef) bool {
 	return slices.Contains(channels, conv.String()) || slices.Contains(channels, strconv.FormatInt(conv.chat, 10))
 }
@@ -35,43 +83,49 @@ func namesMentioned(text, name string) bool {
 	return false
 }
 
-func tokenlessMention(voices []gateway.AgentVoice, bots *voiceBots, text string) (string, bool) {
+func tokenlessMention(voices []gateway.AgentVoice, bots *voiceBots, msg *tgctl.Message, self tgctl.User, base chatRef) (string, bool) {
+	raw, _ := textOf(msg)
 	for _, voice := range voices {
-		if voice.Reply == gateway.ReplyNever || !validAgent(voice.Agent) || !bots.tokenlessReady(voice.Agent) {
+		if !validAgent(voice.Agent) || !bots.tokenlessReady(voice.Agent) || !namesMentioned(raw, voice.Agent) {
 			continue
 		}
-		if namesMentioned(text, voice.Agent) {
+		if voiceAnswers(voice, gateway.BotTriggers{}, self, msg, base) {
 			return voice.Agent, true
 		}
 	}
 	return "", false
 }
 
-func tokenlessChannel(voices []gateway.AgentVoice, bots *voiceBots, conv chatRef) (string, bool) {
+func tokenlessChannel(voices []gateway.AgentVoice, bots *voiceBots, msg *tgctl.Message, self tgctl.User, base chatRef) (string, bool) {
 	for _, voice := range voices {
-		if voice.Reply != gateway.ReplyInChannels || !validAgent(voice.Agent) || !bots.tokenlessReady(voice.Agent) {
+		if voice.Reply != gateway.ReplyInChannels || !validAgent(voice.Agent) || !bots.tokenlessReady(voice.Agent) || !channelHas(voice.Channels, base) {
 			continue
 		}
-		if channelHas(voice.Channels, conv) {
+		if voiceAnswers(voice, gateway.BotTriggers{}, self, msg, base) {
 			return voice.Agent, true
 		}
 	}
 	return "", false
 }
 
-func capturingAgent(voices []gateway.AgentVoice, bots *voiceBots, text string, conv chatRef) (string, bool) {
-	if agent, ok := tokenlessMention(voices, bots, text); ok {
+func capturingAgent(voices []gateway.AgentVoice, bots *voiceBots, msg *tgctl.Message, self tgctl.User, base chatRef) (string, bool) {
+	if agent, ok := tokenlessMention(voices, bots, msg, self, base); ok {
 		return agent, true
 	}
-	return tokenlessChannel(voices, bots, conv)
+	raw, _ := textOf(msg)
+	if namesPausedVoice(voices, raw) {
+		return "", false
+	}
+	return tokenlessChannel(voices, bots, msg, self, base)
 }
 
-func pendingHold(voices []gateway.AgentVoice, bots *voiceBots, text string, conv chatRef) (string, bool) {
+func pendingHold(voices []gateway.AgentVoice, bots *voiceBots, msg *tgctl.Message, self tgctl.User, base chatRef) (string, bool) {
+	raw, _ := textOf(msg)
 	for _, voice := range voices {
-		if voice.Reply == gateway.ReplyNever || !bots.signingIn(voice.Agent) {
+		if !bots.signingIn(voice.Agent) || !voiceAnswers(voice, gateway.BotTriggers{}, self, msg, base) {
 			continue
 		}
-		if reachesVoice(voice, text, conv) {
+		if reachesVoice(voice, raw, base) {
 			return voice.Agent, true
 		}
 	}
@@ -80,7 +134,7 @@ func pendingHold(voices []gateway.AgentVoice, bots *voiceBots, text string, conv
 
 func (r *router) routeOwnVoice(from origin, msg *tgctl.Message, base chatRef, voices []gateway.AgentVoice) []addressee {
 	voice, ok := voiceNamed(voices, from.agent)
-	if !ok || voice.Reply == gateway.ReplyNever {
+	if !ok || !voiceAnswers(voice, voice.Ignores, from.self, msg, base) {
 		return nil
 	}
 	conv := address{chatRef: base, agent: from.agent}
@@ -114,7 +168,7 @@ func (r *router) routeHouse(from origin, msg *tgctl.Message, base chatRef, voice
 		return nil
 	}
 	var targets []addressee
-	if agent, ok := capturingAgent(voices, r.voices, raw, base); ok {
+	if agent, ok := capturingAgent(voices, r.voices, msg, from.self, base); ok {
 		capture := addressee{conv: address{chatRef: base, agent: agent}, text: textWithoutHouse(msg, from.self)}
 		if !houseMentioned {
 			return []addressee{capture}
@@ -122,7 +176,7 @@ func (r *router) routeHouse(from origin, msg *tgctl.Message, base chatRef, voice
 		targets = append(targets, capture)
 	}
 	if !houseMentioned {
-		if agent, held := pendingHold(voices, r.voices, raw, base); held {
+		if agent, held := pendingHold(voices, r.voices, msg, from.self, base); held {
 			r.log.Info("message dropped, its agent is still signing in", "agent", agent)
 			return nil
 		}
