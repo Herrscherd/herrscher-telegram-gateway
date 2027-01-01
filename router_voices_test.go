@@ -13,14 +13,15 @@ const ghostBotName = "ghost_bot"
 func voiceRouterFixture(t *testing.T) (*router, []gateway.AgentVoice, origin) {
 	t.Helper()
 	bots := newVoiceBots(nil, tgctl.User{ID: testBotID, Username: testBotName})
-	bots.admit("ana", nil, tgctl.User{ID: voiceBotID, Username: voiceBotName})
-	bots.admit("ghost", nil, tgctl.User{ID: 111, IsBot: true, Username: ghostBotName})
+	anaSlot := bots.expect("ana")
+	bots.admit(anaSlot, nil, tgctl.User{ID: voiceBotID, Username: voiceBotName})
+	bots.admit(bots.expect("ghost"), nil, tgctl.User{ID: 111, IsBot: true, Username: ghostBotName})
 	voices := []gateway.AgentVoice{
 		voiceOf(t, "ana", voiceToken, gateway.ReplyInChannels, "-100500"),
 		voiceOf(t, "ghost", refusedToken, gateway.ReplyOnMention),
 		voiceOf(t, "bob", "", gateway.ReplyOnMention),
 	}
-	from := origin{agent: "ana", self: tgctl.User{ID: voiceBotID, Username: voiceBotName}}
+	from := origin{slot: anaSlot, self: tgctl.User{ID: voiceBotID, Username: voiceBotName}}
 	return &router{voices: bots}, voices, from
 }
 

@@ -103,7 +103,9 @@ type heldAlbum struct {
 	gen     int
 }
 
-func albumKey(from origin, conv chatRef) string { return from.agent + "|" + conv.String() }
+func albumKey(from origin, conv chatRef) string {
+	return formatID(from.self.ID) + "|" + conv.String()
+}
 
 func (r *router) onMessage(ctx context.Context, from origin, msg *tgctl.Message) {
 	if forwardsOperatorPost(msg) {

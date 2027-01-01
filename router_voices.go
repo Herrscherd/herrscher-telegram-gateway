@@ -133,11 +133,12 @@ func pendingHold(voices []gateway.AgentVoice, bots *voiceBots, msg *tgctl.Messag
 }
 
 func (r *router) routeOwnVoice(from origin, msg *tgctl.Message, base chatRef, voices []gateway.AgentVoice) []addressee {
-	voice, ok := voiceNamed(voices, from.agent)
+	agent := r.voices.agentOf(from)
+	voice, ok := voiceNamed(voices, agent)
 	if !ok || !voiceAnswers(voice, voice.Ignores, from.self, msg, base) {
 		return nil
 	}
-	conv := address{chatRef: base, agent: from.agent}
+	conv := address{chatRef: base, agent: agent}
 	if text, addressed := addressedTo(from.self, msg); addressed {
 		return []addressee{{conv: conv, text: text}}
 	}

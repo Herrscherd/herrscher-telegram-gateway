@@ -114,6 +114,12 @@ reads that list for each message.
   token of an agent already signed in, is skipped: the first to sign in keeps
   the bot, and the duplicate is logged once without its token and speaks through
   the house under its header.
+- An agent with its own bot can be renamed while the bot is live. The bot keeps
+  its connection and answers under the new name from the next message on, and
+  a message still in flight keeps the old name. A name held by another agent's
+  bot, or an invalid name, is refused and nothing changes. The token is still
+  the one read at start-up, so the next restart reads it under the name the
+  agent then has.
 - A paused agent answers nothing, neither through its own bot nor through the
   house under its header, and a message held during its sign-in is not answered
   either. The pause is read for each message, so lifting it takes effect at the
