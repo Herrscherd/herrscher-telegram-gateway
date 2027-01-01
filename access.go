@@ -19,8 +19,13 @@ type liveSettings struct {
 }
 
 type admittedID struct {
-	id     int64
+	chatID int64
 	shared bool
+}
+
+type keptSetting struct {
+	key   string
+	value string
 }
 
 func newLiveSettings(initial settings) *liveSettings {
@@ -41,16 +46,16 @@ func (l *liveSettings) admits(msg *tgctl.Message) bool {
 	return l.snapshot().admits(msg)
 }
 
-func (l *liveSettings) admit(id int64, keep gateway.KeepSetting) error {
+func (l *liveSettings) admit(chatID int64, keep gateway.KeepSetting) error {
 	l.writes.Lock()
 	defer l.writes.Unlock()
 	current := l.snapshot()
-	if current.admitted(id) {
+	if current.admitted(chatID) {
 		return nil
 	}
-	next := current.with(id)
-	key, value := next.listing(id)
-	if err := keep(key, value); err != nil {
+	next := current.with(chatID)
+	listing := next.listing(chatID)
+	if err := keep(listing.key, listing.value); err != nil {
 		return fmt.Errorf("telegram gateway: keep the admitted chat: %w", err)
 	}
 	l.mu.Lock()
@@ -59,57 +64,57 @@ func (l *liveSettings) admit(id int64, keep gateway.KeepSetting) error {
 	return nil
 }
 
-func (s settings) admitted(id int64) bool {
-	if id > 0 {
-		return id == s.owner || s.users[id]
+func (s settings) admitted(chatID int64) bool {
+	if chatID > 0 {
+		return chatID == s.owner || s.users[chatID]
 	}
-	return s.chats[id]
+	return s.chats[chatID]
 }
 
-func (s settings) with(id int64) settings {
-	if id > 0 {
-		s.users = withID(s.users, id)
+func (s settings) with(chatID int64) settings {
+	if chatID > 0 {
+		s.users = withID(s.users, chatID)
 	} else {
-		s.chats = withID(s.chats, id)
+		s.chats = withID(s.chats, chatID)
 	}
 	return s
 }
 
-func (s settings) listing(id int64) (string, string) {
-	if id > 0 {
-		return usersSetting, s.users.text()
+func (s settings) listing(chatID int64) keptSetting {
+	if chatID > 0 {
+		return keptSetting{key: usersSetting, value: s.users.text()}
 	}
-	return chatsSetting, s.chats.text()
+	return keptSetting{key: chatsSetting, value: s.chats.text()}
 }
 
 func (s settings) admittedIDs() []admittedID {
 	var listed []admittedID
 	if s.owner != 0 {
-		listed = append(listed, admittedID{id: s.owner})
+		listed = append(listed, admittedID{chatID: s.owner})
 	}
-	for _, id := range slices.Sorted(maps.Keys(s.users)) {
-		if id != s.owner {
-			listed = append(listed, admittedID{id: id})
+	for _, chatID := range slices.Sorted(maps.Keys(s.users)) {
+		if chatID != s.owner {
+			listed = append(listed, admittedID{chatID: chatID})
 		}
 	}
-	for _, id := range slices.Sorted(maps.Keys(s.chats)) {
-		listed = append(listed, admittedID{id: id, shared: true})
+	for _, chatID := range slices.Sorted(maps.Keys(s.chats)) {
+		listed = append(listed, admittedID{chatID: chatID, shared: true})
 	}
 	return listed
 }
 
-func withID(ids idSet, id int64) idSet {
+func withID(ids idSet, chatID int64) idSet {
 	next := make(idSet, len(ids)+1)
 	maps.Copy(next, ids)
-	next[id] = true
+	next[chatID] = true
 	return next
 }
 
 func (s idSet) text() string {
 	ids := slices.Sorted(maps.Keys(s))
 	values := make([]string, 0, len(ids))
-	for _, id := range ids {
-		values = append(values, formatID(id))
+	for _, chatID := range ids {
+		values = append(values, formatID(chatID))
 	}
 	return strings.Join(values, ",")
 }

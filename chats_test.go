@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -85,6 +86,30 @@ func TestAnUnresponsiveTitleReadIsBounded(t *testing.T) {
 	}
 	if len(got) != 2 || got[0].Title != "" || got[1].Title != "Team" {
 		t.Fatalf("listing = %+v, want the hung title empty and the others kept", got)
+	}
+}
+
+func TestHungTitlesAreAwaitedTogetherAndKeepTheirChats(t *testing.T) {
+	const people, wait = 8, 300 * time.Millisecond
+	fake := newFakeTelegram(t)
+	ids := make([]string, 0, people)
+	for id := int64(1); id <= people; id++ {
+		fake.hang[id] = true
+		ids = append(ids, formatID(id))
+	}
+	chatGateway := startGateway(t, fake, nil, map[string]string{usersSetting: strings.Join(ids, ",")})
+	chatGateway.titles.wait = wait
+
+	started := time.Now()
+	got, err := chatGateway.AdmittedChats(t.Context())
+	if err != nil {
+		t.Fatalf("admitted chats: %v", err)
+	}
+	if elapsed := time.Since(started); elapsed >= people*wait/2 {
+		t.Fatalf("listing waited %v, one wait per chat", elapsed)
+	}
+	if listed := admittedIDs(got)[1:]; !slices.Equal(listed, ids) {
+		t.Fatalf("listing = %v, want %v after the owner", listed, ids)
 	}
 }
 

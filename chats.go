@@ -24,24 +24,24 @@ type chatTitles struct {
 	known map[int64]string
 }
 
-func (t *chatTitles) of(ctx context.Context, id int64) string {
+func (t *chatTitles) of(ctx context.Context, chatID int64) string {
 	t.mu.Lock()
-	title, ok := t.known[id]
+	title, ok := t.known[chatID]
 	t.mu.Unlock()
 	if ok {
 		return title
 	}
 	readCtx, cancel := context.WithTimeout(ctx, t.wait)
 	defer cancel()
-	chat, err := t.api.GetChat(readCtx, id)
+	chat, err := t.api.GetChat(readCtx, chatID)
 	if err != nil {
-		t.log.Warn("chat title unreadable", "chat", id, "err", err)
+		t.log.Warn("chat title unreadable", "chat", chatID, "err", err)
 		return ""
 	}
 	title = titleOf(chat)
 	if title != "" {
 		t.mu.Lock()
-		t.known[id] = title
+		t.known[chatID] = title
 		t.mu.Unlock()
 	}
 	return title
@@ -60,32 +60,33 @@ func titleOf(chat tgctl.Chat) string {
 // AdmittedChats lists the chats the gateway listens to, the owner first, then the allowed users and groups, each sorted by identifier.
 func (g *Gateway) AdmittedChats(ctx context.Context) ([]gateway.AdmittedChat, error) {
 	listed := g.set.snapshot().admittedIDs()
-	chats := make([]gateway.AdmittedChat, 0, len(listed))
-	for _, item := range listed {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		chats = append(chats, gateway.AdmittedChat{ID: formatID(item.id), Title: g.titles.of(ctx, item.id), Shared: item.shared})
+	chats := make([]gateway.AdmittedChat, len(listed))
+	var reads sync.WaitGroup
+	for index, item := range listed {
+		reads.Go(func() {
+			chats[index] = gateway.AdmittedChat{ID: formatID(item.chatID), Title: g.titles.of(ctx, item.chatID), Shared: item.shared}
+		})
 	}
+	reads.Wait()
 	return chats, nil
 }
 
 // AdmitChat checks the chat, has keep store the setting that admits it, then listens to it at once; it admits nothing when keep fails.
 func (g *Gateway) AdmitChat(ctx context.Context, chat string, keep gateway.KeepSetting) error {
-	id, err := parseChatID(chat)
+	chatID, err := parseChatID(chat)
 	if err != nil {
 		return err
 	}
-	if err = ctx.Err(); err != nil {
-		return err
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
-	return g.set.admit(id, keep)
+	return g.set.admit(chatID, keep)
 }
 
 func parseChatID(chat string) (int64, error) {
-	id, err := strconv.ParseInt(strings.TrimSpace(chat), 10, 64)
-	if err != nil || id == 0 {
+	chatID, err := strconv.ParseInt(strings.TrimSpace(chat), 10, 64)
+	if err != nil || chatID == 0 {
 		return 0, fmt.Errorf("%w: %q", gateway.ErrChatRefused, chat)
 	}
-	return id, nil
+	return chatID, nil
 }
