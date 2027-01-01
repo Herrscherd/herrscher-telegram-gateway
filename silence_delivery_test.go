@@ -81,15 +81,44 @@ func TestARefusedMessageIsSaidOnceAndOffersNoProject(t *testing.T) {
 	}
 }
 
-func TestTheAuthorIsTheIdentityGivenToSendAndToCreate(t *testing.T) {
+func TestTheAuthorIsTheIdentityGivenToSend(t *testing.T) {
+	fake := newFakeTelegram(t)
+	ctrl := newFakeControl()
+	ctrl.live("tg-42", "42")
+	startGateway(t, fake, ctrl, nil)
+
+	fake.push(privateText(1, 10, testOwner, "hi"))
+	ctrl.waitFor(t, "the delivery", func(c *fakeControl) bool { return len(c.sentBy) == 1 })
+	if sentBy := ctrl.snapshot(func(c *fakeControl) bool { return c.sentBy[0] == principalOf(testOwner) }); !sentBy {
+		t.Fatalf("sentBy %v, want the author %q", ctrl.sentBy, principalOf(testOwner))
+	}
+}
+
+func TestTheAuthorIsTheIdentityGivenToCreate(t *testing.T) {
 	fake := newFakeTelegram(t)
 	ctrl := newFakeControl()
 	ctrl.repos = []gateway.RepoRef{{Name: "alpha", Local: true}}
 	startGateway(t, fake, ctrl, nil)
 
 	fake.push(privateText(1, 10, testOwner, "hi"))
-	ctrl.waitFor(t, "the delivery", func(c *fakeControl) bool { return len(c.createdBy) == 1 && len(c.sentBy) == 1 })
-	if createdBy, sentBy := ctrl.createdBy[0], ctrl.sentBy[0]; createdBy != principalOf(testOwner) || sentBy != principalOf(testOwner) {
-		t.Fatalf("createdBy %q, sentBy %q, want the author %q", createdBy, sentBy, principalOf(testOwner))
+	ctrl.waitFor(t, "the create", func(c *fakeControl) bool { return len(c.createdBy) == 1 })
+	if createdBy := ctrl.snapshot(func(c *fakeControl) bool { return c.createdBy[0] == principalOf(testOwner) }); !createdBy {
+		t.Fatalf("createdBy %v, want the author %q", ctrl.createdBy, principalOf(testOwner))
+	}
+}
+
+func TestAMenuPickCreatesTheSessionAsItsWriter(t *testing.T) {
+	fake := newFakeTelegram(t)
+	ctrl := newFakeControl()
+	ctrl.repos = []gateway.RepoRef{{Name: "alpha", Local: true}, {Name: "beta", Local: true}}
+	startGateway(t, fake, ctrl, nil)
+
+	fake.push(privateText(1, 10, testOwner, "hi"))
+	rows := decodeCall[tgctl.OutgoingMessage](t, fake.waitCalls(t, "sendMessage", 1)[0]).ReplyMarkup.Rows
+	pressed := &tgctl.Message{MessageID: 1001, Chat: tgctl.Chat{ID: testOwner, Type: chatTypePrivate}}
+	fake.push(pressOn(2, testOwner, pressed, rows[0][0].CallbackData))
+	ctrl.waitFor(t, "the create", func(c *fakeControl) bool { return len(c.createdBy) == 1 })
+	if createdBy := ctrl.snapshot(func(c *fakeControl) bool { return c.createdBy[0] == principalOf(testOwner) }); !createdBy {
+		t.Fatalf("createdBy %v, want the writer %q", ctrl.createdBy, principalOf(testOwner))
 	}
 }
