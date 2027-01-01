@@ -224,10 +224,10 @@ func (r *router) answer(ctx context.Context, ctrl gateway.SessionControl, msg *t
 		Attachments:  attachments,
 		MessageID:    contracts.MessageID(formatID(msg.MessageID)),
 	}
-	if r.deliver(ctx, ctrl, conv, inbound) {
-		return
+	ctx = contracts.WithPrincipal(ctx, principalOf(msg.From.ID))
+	if errors.Is(r.deliver(ctx, ctrl, conv, inbound), gateway.ErrNoSession) {
+		r.askRepo(ctx, ctrl, conv, msg.From.ID, inbound)
 	}
-	r.askRepo(ctx, ctrl, conv, msg.From.ID, inbound)
 }
 
 func reachesVoice(voice gateway.AgentVoice, raw string, base chatRef) bool {
@@ -264,32 +264,57 @@ func displayName(from *tgctl.User) string {
 	return from.FirstName
 }
 
-func (r *router) deliver(ctx context.Context, ctrl gateway.SessionControl, conv address, inbound gateway.Inbound) bool {
+func (r *router) deliver(ctx context.Context, ctrl gateway.SessionControl, conv address, inbound gateway.Inbound) error {
 	session, archived := sessionOf(ctrl, conv)
 	if session == "" {
-		return false
+		return gateway.ErrNoSession
 	}
-	if archived {
-		if err := ctrl.Resume(session); err != nil {
-			if errors.Is(err, gateway.ErrStaySilent) {
-				return true
-			}
-			r.log.Warn("resume the session of the conversation failed", "session", session, "err", err)
-			return false
+	prompt, noted := r.noteInbound(ctx, conv, inbound)
+	err := r.sendWaking(ctx, ctrl, session, archived, inbound)
+	if err == nil {
+		if noted {
+			r.accepted(ctx, conv, prompt)
 		}
+		return nil
 	}
-	messageID, idErr := parseMessageID(string(inbound.MessageID))
-	if idErr != nil {
-		return ctrl.Submit(session, inbound)
+	if noted {
+		r.forgetUser(ctx, conv, prompt)
+	}
+	return r.refusal(ctx, conv, err)
+}
+
+func (r *router) noteInbound(ctx context.Context, conv address, inbound gateway.Inbound) (notedPrompt, bool) {
+	messageID, err := parseMessageID(string(inbound.MessageID))
+	if err != nil {
+		return notedPrompt{}, false
 	}
 	prompt := notedPrompt{id: messageID, note: r.notes.Add(1)}
 	r.noteUser(ctx, conv, prompt)
-	if ctrl.Submit(session, inbound) {
-		r.accepted(ctx, conv, prompt)
-		return true
+	return prompt, true
+}
+
+func (r *router) sendWaking(ctx context.Context, ctrl gateway.SessionControl, session string, archived bool, inbound gateway.Inbound) error {
+	err := ctrl.Send(ctx, session, inbound)
+	if !archived || !errors.Is(err, gateway.ErrNoSession) {
+		return err
 	}
-	r.forgetUser(ctx, conv, prompt)
-	return false
+	if resumeErr := ctrl.Resume(session); resumeErr != nil {
+		return resumeErr
+	}
+	return ctrl.Send(ctx, session, inbound)
+}
+
+func (r *router) refusal(ctx context.Context, conv address, err error) error {
+	switch {
+	case errors.Is(err, gateway.ErrStaySilent):
+		return nil
+	case errors.Is(err, gateway.ErrNoSession):
+		return err
+	default:
+		r.log.Warn("message refused by the core", "conv", conv.String(), "err", err)
+		r.postFormatted(ctx, conv, r.msgs.noticeText(r.msgs.lang, contracts.NoticeOf(err)))
+		return nil
+	}
 }
 
 func sessionOf(ctrl gateway.SessionControl, conv address) (string, bool) {
@@ -336,7 +361,7 @@ func (r *router) askRepo(ctx context.Context, ctrl gateway.SessionControl, conv 
 		return
 	}
 	if len(repos) == 1 {
-		r.bind(ctx, ctrl, conv, repoValue(repos[0]), inbound)
+		r.bind(ctx, ctrl, conv, repoValue(repos[0]), author, inbound)
 		return
 	}
 	shown := repos[:min(len(repos), repoMenuMax)]
@@ -367,7 +392,8 @@ func repoValue(repo gateway.RepoRef) string {
 	return remotePrefix + repo.Name
 }
 
-func (r *router) bind(ctx context.Context, ctrl gateway.SessionControl, conv address, value string, inbound gateway.Inbound) {
+func (r *router) bind(ctx context.Context, ctrl gateway.SessionControl, conv address, value string, author int64, inbound gateway.Inbound) {
+	ctx = contracts.WithPrincipal(ctx, principalOf(author))
 	spec := gateway.CreateSession{
 		Name:      conv.sessionName(),
 		ChannelID: conv.String(),
@@ -386,7 +412,7 @@ func (r *router) bind(ctx context.Context, ctrl gateway.SessionControl, conv add
 		r.postFormatted(ctx, conv, r.msgs.noticeText(r.msgs.lang, contracts.NoticeOf(err)))
 		return
 	}
-	if !r.deliver(ctx, ctrl, conv, inbound) {
+	if errors.Is(r.deliver(ctx, ctrl, conv, inbound), gateway.ErrNoSession) {
 		r.post(ctx, conv, r.msgs.say(lostKey, nil))
 	}
 }
@@ -473,7 +499,7 @@ func (r *router) pickRepo(ctrl gateway.SessionControl, conv address, token strin
 	if !found || waiting.token != token {
 		return r.msgs.say(goneKey, nil), nil
 	}
-	bind := func(ctx context.Context) { r.bind(ctx, ctrl, conv, picked.value, waiting.inbound) }
+	bind := func(ctx context.Context) { r.bind(ctx, ctrl, conv, picked.value, waiting.author, waiting.inbound) }
 	return r.msgs.say(repoDoneKey, map[string]any{"Repo": picked.label}), bind
 }
 
