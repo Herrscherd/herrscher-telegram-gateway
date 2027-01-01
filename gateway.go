@@ -42,6 +42,7 @@ var (
 	_ gateway.RoutedEventSink        = (*Gateway)(nil)
 	_ gateway.SessionControlReceiver = (*Gateway)(nil)
 	_ gateway.Prober                 = (*Gateway)(nil)
+	_ gateway.ChatGate               = (*Gateway)(nil)
 )
 
 // Gateway adapts the Telegram Bot API to the gateway ports. It starts receiving
@@ -62,6 +63,8 @@ type Gateway struct {
 	now        func() time.Time
 	album      time.Duration
 	signInWait time.Duration
+	set        *liveSettings
+	titles     *chatTitles
 
 	mu      sync.Mutex
 	ctrl    gateway.SessionControl
@@ -78,14 +81,16 @@ func newGateway(ctx context.Context, api bot, set settings, self tgctl.User, msg
 	run, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	life := func() context.Context { return run }
 	voices := newVoiceBots(api, self)
+	live := newLiveSettings(set)
 	chatGateway := &Gateway{
 		api: api, self: self, voices: voices, dial: dial, msgs: msgs, log: log,
 		menus: newMenuTable(), lanes: newLanes(), life: life, cancel: cancel, now: time.Now, album: albumWindow, signInWait: voiceSignInWait,
+		set: live, titles: &chatTitles{api: api, log: log, wait: chatReadWait, known: make(map[int64]string)},
 		sinks: make(map[string]*sink), acks: newAckRegistry(log),
 	}
 	chatGateway.drafts.Store(chatGateway.now().UnixMilli())
 	chatGateway.router = &router{
-		set: set, msgs: msgs, log: log, menus: chatGateway.menus, voices: voices,
+		set: live, msgs: msgs, log: log, menus: chatGateway.menus, voices: voices,
 		files:      stager{root: stagingRoot(), log: log},
 		ctrl:       chatGateway.control,
 		noteUser:   chatGateway.noteUser,
